@@ -38,7 +38,8 @@ jobs:
     name: Android debug build & unit tests
     needs: check
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # Extra headroom for Maven Central 429 backoff retries inside Gradle / this job.
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
 
@@ -67,6 +68,9 @@ jobs:
           ls -la "$ANDROID_HOME/platforms/"
 
       - uses: gradle/actions/setup-gradle@v4
+        with:
+          # Keep dependency jars across runs so cold CI hits Maven Central less often.
+          cache-read-only: false
 
       - run: npm ci
       - run: cp android/app/google-services.ci.json android/app/google-services.json
@@ -75,4 +79,25 @@ jobs:
         working-directory: android
         # Scope to :app — dependency modules (e.g. @react-native-firebase/app) ship Robolectric
         # suites that break when root compileSdk exceeds their Robolectric max (API 37 vs 4.14→35).
-        run: ./gradlew assembleDebug :app:testDebugUnitTest --no-daemon
+        # Maven Central occasionally returns HTTP 429 on shared Actions egress; retry only that case.
+        run: |
+          set -uo pipefail
+          attempts=3
+          delay=90
+          log="$(mktemp)"
+          for attempt in $(seq 1 "$attempts"); do
+            if ./gradlew assembleDebug :app:testDebugUnitTest --no-daemon 2>&1 | tee "$log"; then
+              exit 0
+            fi
+            status=${PIPESTATUS[0]}
+            if ! grep -Eq 'status code 429|Too Many Requests' "$log"; then
+              exit "$status"
+            fi
+            if [ "$attempt" -eq "$attempts" ]; then
+              echo "Gradle still failing after $attempts attempts (Maven Central 429)."
+              exit "$status"
+            fi
+            echo "Maven Central rate-limited (attempt $attempt/$attempts); waiting ${delay}s…"
+            sleep "$delay"
+            delay=$((delay * 2))
+          done

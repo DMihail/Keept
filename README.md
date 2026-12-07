@@ -427,7 +427,8 @@ GitHub Actions (`.github/workflows/ci.yml`), New Architecture enabled:
 
 Gradle is scoped to **`:app`** unit tests. Dependency modules (notably `@react-native-firebase/app`) ship Robolectric
 suites that fail when `compileSdk` 37 exceeds Robolectric 4.14’s max API 35 — do not run unscoped `testDebugUnitTest` in
-CI.
+CI. Maven Central HTTP **429** on shared Actions egress is mitigated via Gradle repository retries
+(`android/gradle.properties`) plus a CI-only backoff retry when the log shows rate limiting.
 
 Runs on every PR once (not also on the branch push), and on push to `main` / `dev` / `release/**`. iOS is local-only
 (see above). Husky is disabled in CI (`HUSKY=0`).
