@@ -73,6 +73,24 @@ class DailyUsageAggregatorTest {
     }
 
     @Test
+    fun `second start closes the previous open segment`() {
+        val accumulator =
+            UsageEventSessionAccumulator(
+                dayStartMs = dayStartMs,
+                packageFilter = setOf(packageName),
+            )
+
+        accumulator.applyForegroundStart(packageName, dayStartMs + 1_000L)
+        accumulator.applyForegroundStart(packageName, dayStartMs + 4_000L)
+        accumulator.applyForegroundEnd(packageName, dayStartMs + 6_000L)
+
+        val state = accumulator.snapshot()
+
+        assertEquals(5_000L, state.usageByPackage[packageName])
+        assertEquals(emptyMap<String, Long>(), state.openSessionStartMs)
+    }
+
+    @Test
     fun `orphan end without open session is ignored`() {
         val accumulator =
             UsageEventSessionAccumulator(

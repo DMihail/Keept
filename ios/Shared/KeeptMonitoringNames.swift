@@ -3,6 +3,19 @@ import Foundation
 
 enum KeeptMonitoringNames {
   static let dailyActivity = DeviceActivityName("keept.daily")
+  static let appsPerActivity = 10
+
+  static func activity(shard: Int) -> DeviceActivityName {
+    if shard == 0 {
+      return dailyActivity
+    }
+
+    return DeviceActivityName("keept.daily.\(shard)")
+  }
+
+  static func isKeeptActivity(_ activity: DeviceActivityName) -> Bool {
+    activity.rawValue == dailyActivity.rawValue || activity.rawValue.hasPrefix("keept.daily.")
+  }
 
   static func warningEvent(for tokenId: String) -> DeviceActivityEvent.Name {
     DeviceActivityEvent.Name("keept.warning.\(tokenId)")

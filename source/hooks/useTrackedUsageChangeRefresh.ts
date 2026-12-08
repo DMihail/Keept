@@ -5,6 +5,7 @@ import { useCallback } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 
 import { subscribeTrackedUsageChanged } from '@/specs';
+import { trackedUsageStore } from '@/store';
 
 import { useCoalescedAsyncRunner } from './useCoalescedAsyncRunner';
 
@@ -18,7 +19,12 @@ export const useTrackedUsageChangeRefresh = (refresh: () => void | Promise<void>
         return undefined;
       }
 
-      const subscription = subscribeTrackedUsageChanged(() => {
+      const subscription = subscribeTrackedUsageChanged((event) => {
+        if (event.packages.length > 0) {
+          trackedUsageStore.getState().applyNativeUsage(event.packages);
+          return;
+        }
+
         run();
       });
 

@@ -7,6 +7,8 @@ enum KeeptAppGroup {
   enum StorageKey {
     static let iosTrackingSnapshot = "ios-tracking-snapshot-v2"
     static let familyActivitySelection = "ios-family-activity-selection-v1"
+    static let tokenIdentity = "ios-token-identity-v1"
+    static let usageReportGeneration = "ios-usage-report-generation-v1"
     static let monitoringEnabled = "ios-monitoring-enabled-v1"
     static let blockSnoozePrefix = "ios-block-snooze-"
     static let dailyWarningPrefix = "ios-daily-warning-"

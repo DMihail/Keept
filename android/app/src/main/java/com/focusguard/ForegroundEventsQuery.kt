@@ -27,16 +27,32 @@ internal object ForegroundEventsQuery {
             return cached
         }
 
-        val detected = queryLatestResumedPackageUncached(usageStatsManager)
+        val detected = queryLatestResumedPackageUncached(usageStatsManager, sinceMs = null)
         cachedPackage = detected
         cachedAtMs = now
         return detected
     }
 
+    /**
+     * Resume events in `(sinceMs, now)`. Null means the window had no foreground start,
+     * which the idle wake treats as "foreground unchanged".
+     */
     @RequiresApi(Build.VERSION_CODES.VANILLA_ICE_CREAM)
-    private fun queryLatestResumedPackageUncached(usageStatsManager: UsageStatsManager): String? {
+    fun queryLatestResumedPackageSince(
+        usageStatsManager: UsageStatsManager,
+        sinceMs: Long,
+    ): String? = queryLatestResumedPackageUncached(usageStatsManager, sinceMs)
+
+    @RequiresApi(Build.VERSION_CODES.VANILLA_ICE_CREAM)
+    private fun queryLatestResumedPackageUncached(
+        usageStatsManager: UsageStatsManager,
+        sinceMs: Long?,
+    ): String? {
         val endTime = System.currentTimeMillis()
-        val startTime = endTime - EVENTS_WINDOW_MS
+        val startTime = sinceMs ?: (endTime - EVENTS_WINDOW_MS)
+        if (startTime >= endTime) {
+            return null
+        }
 
         val query =
             UsageEventsQuery.Builder(startTime, endTime)

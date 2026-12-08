@@ -6,7 +6,8 @@ import UIKit
 @MainActor
 enum KeeptUsageReportCollector {
   private static let freshTtlSeconds: TimeInterval = 45
-  private static let reportMountSleepNs: UInt64 = 1_000_000_000
+  private static let reportWaitSeconds: TimeInterval = 4
+  private static let reportPollSleepNs: UInt64 = 200_000_000
 
   private static var hostController: UIHostingController<KeeptUsageReportHostView>?
   private static var refreshTask: Task<Void, Never>?
@@ -62,9 +63,14 @@ enum KeeptUsageReportCollector {
         applications: selection.applicationTokens
       )
 
+      let generation = IosDailyUsageStore.reportGeneration()
       mountReport(filter: filter)
-      try? await Task.sleep(nanoseconds: reportMountSleepNs)
+      let wroteReport = await waitForReportGeneration(generation)
       unmountReport()
+
+      guard wroteReport else {
+        return
+      }
 
       lastRefreshAt = Date()
       lastDayKey = dayKey
@@ -77,11 +83,38 @@ enum KeeptUsageReportCollector {
     KeeptTrackedUsageChangeEmitter.maybeEmit()
   }
 
+  private static func waitForReportGeneration(_ generation: Int) async -> Bool {
+    let deadline = Date().addingTimeInterval(reportWaitSeconds)
+
+    while Date() < deadline {
+      if Task.isCancelled {
+        return false
+      }
+
+      if IosDailyUsageStore.reportGeneration() != generation {
+        return true
+      }
+
+      do {
+        try await Task.sleep(nanoseconds: reportPollSleepNs)
+      } catch {
+        return false
+      }
+    }
+
+    return IosDailyUsageStore.reportGeneration() != generation
+  }
+
   private static func selectionFingerprint(for selection: FamilyActivitySelection) -> String {
-    selection.applicationTokens
-      .map { String(describing: $0.hashValue) }
-      .sorted()
-      .joined(separator: ",")
+    selection.applicationTokens.compactMap { token in
+      guard let data = try? JSONEncoder().encode(token) else {
+        return nil
+      }
+
+      return data.base64EncodedString()
+    }
+    .sorted()
+    .joined(separator: ",")
   }
 
   private static func mountReport(filter: DeviceActivityFilter) {
@@ -92,7 +125,7 @@ enum KeeptUsageReportCollector {
     }
 
     let host = UIHostingController(rootView: KeeptUsageReportHostView(filter: filter))
-    host.view.frame = CGRect(x: 0, y: 0, width: 1, height: 1)
+    host.view.frame = CGRect(x: -2000, y: -2000, width: 320, height: 480)
     host.view.alpha = 0.01
     window.addSubview(host.view)
     hostController = host

@@ -87,19 +87,37 @@ class OpenSessionTrackerTest {
     }
 
     @Test
-    fun `sticky expires after retain window without confirming start`() {
+    fun `quiet window keeps a session open past the retain window`() {
         @Suppress("DEPRECATION")
         OpenSessionTracker.openPackagesFromEvents(
             listOf(OpenSessionEvent("com.example.app", UsageEvents.Event.MOVE_TO_FOREGROUND)),
             nowMs = t0,
         )
 
-        val expired =
+        val stillOpen =
             OpenSessionTracker.openPackagesFromEvents(
                 emptyList(),
                 nowMs = t0 + OpenSessionTracker.STICKY_RETAIN_MS + 1L,
             )
 
-        assertTrue(expired.isEmpty())
+        assertEquals(setOf("com.example.app"), stillOpen)
+    }
+
+    @Test
+    fun `sticky expires after a conflicting resume and the retain window`() {
+        @Suppress("DEPRECATION")
+        OpenSessionTracker.openPackagesFromEvents(
+            listOf(OpenSessionEvent("com.example.app", UsageEvents.Event.MOVE_TO_FOREGROUND)),
+            nowMs = t0,
+        )
+
+        @Suppress("DEPRECATION")
+        val expired =
+            OpenSessionTracker.openPackagesFromEvents(
+                listOf(OpenSessionEvent("com.other", UsageEvents.Event.MOVE_TO_FOREGROUND)),
+                nowMs = t0 + OpenSessionTracker.STICKY_RETAIN_MS + 1L,
+            )
+
+        assertEquals(setOf("com.other"), expired)
     }
 }

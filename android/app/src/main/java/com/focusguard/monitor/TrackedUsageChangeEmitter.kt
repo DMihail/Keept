@@ -12,6 +12,7 @@ internal object TrackedUsageChangeEmitter {
     @Volatile
     private var lastEmittedAtMs = 0L
 
+    private val lock = Any()
     private val lastEmittedUsageByPackage = mutableMapOf<String, Long>()
 
     fun maybeEmit(
@@ -19,6 +20,7 @@ internal object TrackedUsageChangeEmitter {
         usageByPackage: Map<String, Long>,
         urgent: Boolean = false,
     ) {
+        synchronized(lock) {
         if (usageByPackage.isEmpty()) {
             return
         }
@@ -41,7 +43,8 @@ internal object TrackedUsageChangeEmitter {
         lastEmittedAtMs = now
         lastEmittedUsageByPackage.clear()
         lastEmittedUsageByPackage.putAll(usageByPackage)
-        TurboModuleEventDispatchers.emitTrackedUsageChanged(context)
+        TurboModuleEventDispatchers.emitTrackedUsageChanged(context, usageByPackage)
+        }
     }
 
     /** @internal Unit-test reset. */
@@ -51,7 +54,9 @@ internal object TrackedUsageChangeEmitter {
     }
 
     fun onLocalDayChanged() {
-        lastEmittedAtMs = 0L
-        lastEmittedUsageByPackage.clear()
+        synchronized(lock) {
+            lastEmittedAtMs = 0L
+            lastEmittedUsageByPackage.clear()
+        }
     }
 }

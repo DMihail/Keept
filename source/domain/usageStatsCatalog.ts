@@ -17,4 +17,5 @@ const usageStatsCatalog = createNativeKeyedCatalogLoader<UsageByPackage>({
 
 export const getCachedUsageByPackage = usageStatsCatalog.getCached;
 export const invalidateUsageStatsCache = usageStatsCatalog.invalidate;
+export const mergeCachedUsageByPackage = usageStatsCatalog.mergeCached;
 export const loadUsageByPackage = usageStatsCatalog.loadForKeys;

@@ -102,6 +102,7 @@ export const ManageAppsContent = ({
           </View>
         </Activity>
 
+        {listHeader}
         <FlatList
           style={styles.flatList}
           testID={testIds.manageApps.scroll}
@@ -110,9 +111,8 @@ export const ManageAppsContent = ({
           renderItem={renderItem}
           keyExtractor={manageAppKeyExtractor}
           getItemLayout={getManageAppListItemLayout}
-          ListHeaderComponent={listHeader}
           ListEmptyComponent={listEmpty}
-          contentContainerStyle={styles.scrollContent}
+          contentContainerStyle={[styles.scrollContent, styles.listRows]}
           showsVerticalScrollIndicator={false}
           keyboardDismissMode="none"
           accessibilityRole="list"

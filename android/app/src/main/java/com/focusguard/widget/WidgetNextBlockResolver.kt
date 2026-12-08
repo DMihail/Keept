@@ -37,10 +37,16 @@ internal object WidgetNextBlockResolver {
             return Snapshot.NoTrackedApps(monitoringEnabled)
         }
 
-        val usageRepository = DailyUsageRepository.getInstance(context)
         val packageManager = context.packageManager
         val trackedAppList = trackedApps.toList()
-        val persistedUsageByPackage = usageRepository.getTodayForegroundMsForPackages(trackedAppList)
+        val overridesCoverTrackedApps =
+            usageOverrides != null && trackedAppList.all { packageName -> packageName in usageOverrides }
+        val persistedUsageByPackage =
+            if (overridesCoverTrackedApps) {
+                emptyMap()
+            } else {
+                DailyUsageRepository.getInstance(context).getTodayForegroundMsForPackages(trackedAppList)
+            }
 
         val (nearest, blockedLabel) =
             NextBlockResolver.findNearestNextBlock(

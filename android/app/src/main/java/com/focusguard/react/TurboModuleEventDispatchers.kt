@@ -10,7 +10,7 @@ object TurboModuleEventDispatchers {
     private val permissionsChangedListeners = CopyOnWriteArraySet<() -> Unit>()
     private val localDayChangedListeners = CopyOnWriteArraySet<(dayKey: String) -> Unit>()
     private val monitorServiceStateListeners = CopyOnWriteArraySet<(isRunning: Boolean) -> Unit>()
-    private val trackedUsageChangedListeners = CopyOnWriteArraySet<() -> Unit>()
+    private val trackedUsageChangedListeners = CopyOnWriteArraySet<(Map<String, Long>) -> Unit>()
 
     @Volatile
     private var pendingPermissionsChanged = false
@@ -128,31 +128,31 @@ object TurboModuleEventDispatchers {
         }
     }
 
-    fun registerTrackedUsageChanged(callback: () -> Unit) {
+    fun registerTrackedUsageChanged(callback: (Map<String, Long>) -> Unit) {
         trackedUsageChangedListeners.add(callback)
     }
 
-    fun unregisterTrackedUsageChanged(callback: () -> Unit) {
+    fun unregisterTrackedUsageChanged(callback: (Map<String, Long>) -> Unit) {
         trackedUsageChangedListeners.remove(callback)
     }
 
-    fun emitTrackedUsageChanged(context: Context) {
+    fun emitTrackedUsageChanged(context: Context, usageByPackage: Map<String, Long>) {
         val application = context.applicationContext as? Application
         if (application != null) {
-            emitTrackedUsageChanged(application)
+            emitTrackedUsageChanged(application, usageByPackage)
             return
         }
 
-        emitTrackedUsageChangedOrPending()
+        emitTrackedUsageChangedOrPending(usageByPackage)
     }
 
-    fun emitTrackedUsageChanged(application: Application) {
+    fun emitTrackedUsageChanged(application: Application, usageByPackage: Map<String, Long>) {
         if (trackedUsageChangedListeners.isEmpty()) {
             return
         }
 
         trackedUsageChangedListeners.forEach { listener ->
-            listener()
+            listener(usageByPackage)
         }
     }
 
@@ -183,8 +183,8 @@ object TurboModuleEventDispatchers {
     }
 
     /** @internal Unit-test emit without a React [Application]. */
-    internal fun emitTrackedUsageChanged() {
-        emitTrackedUsageChangedOrPending()
+    internal fun emitTrackedUsageChanged(usageByPackage: Map<String, Long> = emptyMap()) {
+        emitTrackedUsageChangedOrPending(usageByPackage)
     }
 
     private fun emitPermissionsChangedOrPending() {
@@ -220,13 +220,13 @@ object TurboModuleEventDispatchers {
         }
     }
 
-    private fun emitTrackedUsageChangedOrPending() {
+    private fun emitTrackedUsageChangedOrPending(usageByPackage: Map<String, Long>) {
         if (trackedUsageChangedListeners.isEmpty()) {
             return
         }
 
         trackedUsageChangedListeners.forEach { listener ->
-            listener()
+            listener(usageByPackage)
         }
     }
 

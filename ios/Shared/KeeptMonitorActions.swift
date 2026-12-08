@@ -4,8 +4,9 @@ import UserNotifications
 
 enum KeeptMonitorActions {
   static func handleIntervalStart() {
-    IosShieldStore.clearAll()
-    IosDailyUsageStore.resetForNewDayIfNeeded()
+    if IosDailyUsageStore.resetForNewDayIfNeeded() {
+      IosShieldStore.clearAll()
+    }
     KeeptAppGroup.defaults?.set(
       IosDailyUsageStore.currentDayKey(),
       forKey: KeeptAppGroup.StorageKey.pendingLocalDayChange,
@@ -46,10 +47,6 @@ enum KeeptMonitorActions {
 
     // Floor only at hard-block so shields stay consistent if the report lags slightly.
     IosDailyUsageStore.recordAtLeastUsageMinutes(tokenId: tokenId, minutes: limits.hardBlockMinutes)
-
-    if IosTrackingSnoozeStore.isSnoozed(tokenId: tokenId) {
-      return
-    }
 
     IosDailyWarningStore.markWarningShownToday(tokenId: tokenId)
     IosShieldStore.shield(token: token)

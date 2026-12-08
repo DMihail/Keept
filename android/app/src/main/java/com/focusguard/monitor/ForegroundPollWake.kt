@@ -43,18 +43,21 @@ internal object ForegroundPollWake {
     ) {
         var lastResumed =
             ForegroundEventsQuery.queryLatestResumedPackage(usageStatsManager)
-        val deadlineMs = System.currentTimeMillis() + intervalMs
+        var lastSliceEndMs = System.currentTimeMillis()
+        val deadlineMs = lastSliceEndMs + intervalMs
 
         while (coroutineContext.isActive && System.currentTimeMillis() < deadlineMs) {
             val remainingMs = deadlineMs - System.currentTimeMillis()
             delay(min(IDLE_SLICE_MS, remainingMs).coerceAtLeast(0L))
 
+            val sliceStartMs = lastSliceEndMs
+            lastSliceEndMs = System.currentTimeMillis()
             val resumed =
-                ForegroundEventsQuery.queryLatestResumedPackage(
+                ForegroundEventsQuery.queryLatestResumedPackageSince(
                     usageStatsManager,
-                    bypassCoalesce = true,
+                    sliceStartMs,
                 )
-            if (resumed != lastResumed) {
+            if (resumed != null && resumed != lastResumed) {
                 return
             }
         }

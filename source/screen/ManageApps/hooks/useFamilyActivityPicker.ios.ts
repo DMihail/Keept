@@ -7,6 +7,12 @@ import { mapInstalledApps } from '@/domain/mapInstalledApps';
 import { presentFamilyActivityPicker } from '@/specs/keeptTurboModuleApi.ios';
 import { selectedAppsStore } from '@/store';
 
+const isPickerDismissed = (error: unknown): boolean =>
+  typeof error === 'object' &&
+  error !== null &&
+  'code' in error &&
+  (error as { code?: string }).code === 'family_activity_picker_cancelled';
+
 /** Presents the iOS FamilyActivityPicker and replaces the tracked app selection. */
 export const useFamilyActivityPicker = () => {
   const [isPicking, setIsPicking] = useState(false);
@@ -19,6 +25,12 @@ export const useFamilyActivityPicker = () => {
       selectedAppsStore.getState().replaceApps(pickedApps);
       invalidateInstalledAppsCache();
       return pickedApps;
+    } catch (error) {
+      if (isPickerDismissed(error)) {
+        return [];
+      }
+
+      throw error;
     } finally {
       setIsPicking(false);
     }

@@ -21,6 +21,12 @@ export const createTrackedAppsStyles = ({ presets }: Theme) => {
       paddingHorizontal: 0,
       paddingBottom: spacing.xxxl,
     },
+    list: {
+      flex: 1,
+    },
+    listRows: {
+      gap: 0,
+    },
     emptyText: {
       ...textPresets.empty,
       paddingVertical: spacing.xl,

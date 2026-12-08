@@ -39,6 +39,15 @@ final class KeeptScreenTimeBridge: NSObject {
         switch result {
         case let .success(payload):
           resolve(payload)
+        case let .failure(error as KeeptFamilyActivityPickerPresenter.PickerError):
+          switch error {
+          case .cancelled, .alreadyPresented:
+            reject("family_activity_picker_cancelled", error.localizedDescription, error)
+          case .appsOnly:
+            reject("family_activity_picker_apps_only", error.localizedDescription, error)
+          case .missingPresenter:
+            reject("family_activity_picker_failed", error.localizedDescription, error)
+          }
         case let .failure(error):
           reject("family_activity_picker_failed", error.localizedDescription, error)
         }

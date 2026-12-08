@@ -48,16 +48,17 @@ export const TrackedAppsScreen = () => {
       accessibilityLabel={t('trackedApps.screenLabel')}
     >
       <View style={styles.content}>
+        {renderListHeader()}
         <FlatList
+          style={styles.list}
           testID={testIds.trackedApps.list}
           data={appRows}
           extraData={appRowsExtraData}
           renderItem={renderItem}
           keyExtractor={trackedAppKeyExtractor}
           getItemLayout={getTrackedAppListItemLayout}
-          ListHeaderComponent={renderListHeader}
           ListEmptyComponent={TrackedAppsEmpty}
-          contentContainerStyle={scrollContentContainerStyle}
+          contentContainerStyle={[scrollContentContainerStyle, styles.listRows]}
           showsVerticalScrollIndicator={false}
           accessibilityRole="list"
           accessibilityLabel={t('trackedApps.listA11y')}

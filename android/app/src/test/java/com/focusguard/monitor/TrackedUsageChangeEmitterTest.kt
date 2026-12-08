@@ -21,7 +21,7 @@ class TrackedUsageChangeEmitterTest : RobolectricKeeptTestCase() {
     @Test
     fun emitsWhenUsageDeltaIsMeaningful() {
         var emitCount = 0
-        TurboModuleEventDispatchers.registerTrackedUsageChanged { emitCount += 1 }
+        TurboModuleEventDispatchers.registerTrackedUsageChanged { _ -> emitCount += 1 }
 
         TrackedUsageChangeEmitter.maybeEmit(context, mapOf("com.example.app" to 0L), urgent = true)
         assertEquals(1, emitCount)
@@ -38,7 +38,7 @@ class TrackedUsageChangeEmitterTest : RobolectricKeeptTestCase() {
     @Test
     fun urgentEmitBypassesThrottleInterval() {
         var emitCount = 0
-        TurboModuleEventDispatchers.registerTrackedUsageChanged { emitCount += 1 }
+        TurboModuleEventDispatchers.registerTrackedUsageChanged { _ -> emitCount += 1 }
 
         val usage = mapOf("com.example.app" to 0L)
 
@@ -51,7 +51,7 @@ class TrackedUsageChangeEmitterTest : RobolectricKeeptTestCase() {
     @Test
     fun onLocalDayChangedResetsThrottleBaseline() {
         var emitCount = 0
-        TurboModuleEventDispatchers.registerTrackedUsageChanged { emitCount += 1 }
+        TurboModuleEventDispatchers.registerTrackedUsageChanged { _ -> emitCount += 1 }
 
         TrackedUsageChangeEmitter.maybeEmit(context, mapOf("com.example.app" to 0L), urgent = true)
         TrackedUsageChangeEmitter.maybeEmit(context, mapOf("com.example.app" to 100L))
