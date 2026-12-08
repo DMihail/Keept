@@ -151,9 +151,15 @@ class KeeptTurboModule(
                 .mapNotNull { index -> packageNames.getString(index)?.takeIf { it.isNotEmpty() } }
 
         val fromLive = FocusGuardMonitorService.getLiveUsageMsForPackages(requestedPackages)
+        val fromRepository = dailyUsageRepository.getTodayForegroundMsForPackages(requestedPackages)
         val usageByPackage =
-            fromLive
-                ?: dailyUsageRepository.getTodayForegroundMsForPackages(requestedPackages)
+            if (fromLive == null) {
+              fromRepository
+            } else {
+              requestedPackages.associateWith { packageName ->
+                maxOf(fromRepository[packageName] ?: 0L, fromLive[packageName] ?: 0L)
+              }
+            }
 
         promise.resolve(ReactNativeMappers.toPackageUsageArray(usageByPackage))
       } catch (error: Exception) {

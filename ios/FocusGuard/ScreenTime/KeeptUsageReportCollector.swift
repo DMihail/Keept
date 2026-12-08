@@ -125,8 +125,10 @@ enum KeeptUsageReportCollector {
     }
 
     let host = UIHostingController(rootView: KeeptUsageReportHostView(filter: filter))
-    host.view.frame = CGRect(x: -2000, y: -2000, width: 320, height: 480)
+    host.view.frame = CGRect(x: 0, y: 0, width: 320, height: 480)
     host.view.alpha = 0.01
+    host.view.isUserInteractionEnabled = false
+    host.view.accessibilityElementsHidden = true
     window.addSubview(host.view)
     hostController = host
   }

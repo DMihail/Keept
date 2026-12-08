@@ -33,7 +33,11 @@ internal class UsageEventSessionAccumulator(
         val startMs = timeStampMs.coerceAtLeast(dayStartMs)
         val previousStartMs = openSessionStartMs[packageName]
         if (previousStartMs != null) {
-            val durationMs = (startMs - previousStartMs).coerceAtLeast(0L)
+            if (startMs <= previousStartMs) {
+                return
+            }
+
+            val durationMs = startMs - previousStartMs
             completedUsageByPackage[packageName] = (completedUsageByPackage[packageName] ?: 0L) + durationMs
         }
 

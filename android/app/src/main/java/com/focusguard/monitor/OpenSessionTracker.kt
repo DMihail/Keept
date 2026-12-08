@@ -10,9 +10,9 @@ import com.focusguard.usage.UsageEventTypes
  * Unlike "last resumed" heuristics, this keeps tracked apps visible in split-screen and PiP
  * until they receive ACTIVITY_PAUSED / MOVE_TO_BACKGROUND.
  *
- * A quiet window refreshes sticky timestamps so a long stay in one app stays open. The
- * [STICKY_RETAIN_MS] safety valve starts only after a later window contains some other
- * foreground event and still does not end this package (missed pause).
+ * A sticky set survives quiet periods with no new events inside [WINDOW_MS]. Quiet windows
+ * do not refresh the timestamp. Sticky entries clear on an end event, [clear], day rollover,
+ * or after [STICKY_RETAIN_MS] without a confirming start (missed pause safety valve).
  */
 internal object OpenSessionTracker {
     private const val WINDOW_MS = 60_000L
@@ -73,21 +73,14 @@ internal object OpenSessionTracker {
                 stickyOpenAtMs[packageName] = nowMs
             }
 
-            val quietWindow = openInWindow.isEmpty() && endedInWindow.isEmpty()
-            if (quietWindow) {
-                for (packageName in stickyOpenAtMs.keys) {
-                    stickyOpenAtMs[packageName] = nowMs
-                }
-            } else {
-                val expired =
-                    stickyOpenAtMs
-                        .filter { (packageName, confirmedAtMs) ->
-                            packageName !in openInWindow && nowMs - confirmedAtMs > STICKY_RETAIN_MS
-                        }
-                        .keys
-                for (packageName in expired) {
-                    stickyOpenAtMs.remove(packageName)
-                }
+            val expired =
+                stickyOpenAtMs
+                    .filter { (packageName, confirmedAtMs) ->
+                        packageName !in openInWindow && nowMs - confirmedAtMs > STICKY_RETAIN_MS
+                    }
+                    .keys
+            for (packageName in expired) {
+                stickyOpenAtMs.remove(packageName)
             }
 
             stickyOpenAtMs.keys.toSet()
