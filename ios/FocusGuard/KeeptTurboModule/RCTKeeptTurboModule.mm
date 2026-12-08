@@ -60,7 +60,7 @@
     }];
   }];
 
-  _trackedUsageChangedToken = [KeeptTurboModuleEventDispatchers registerTrackedUsageChanged:^{
+  _trackedUsageChangedToken = [KeeptTurboModuleEventDispatchers registerTrackedUsageChanged:^(NSArray *packages) {
     __typeof__(self) strongSelf = weakSelf;
     if (!strongSelf) {
       return;
@@ -68,6 +68,7 @@
 
     [strongSelf emitOnTrackedUsageChanged:@{
       @"changedAtMs" : @((NSInteger)(NSDate.date.timeIntervalSince1970 * 1000)),
+      @"packages" : packages ?: @[],
     }];
   }];
 

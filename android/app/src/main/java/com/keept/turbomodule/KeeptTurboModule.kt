@@ -48,7 +48,9 @@ class KeeptTurboModule(
   private val emitMonitorServiceStateCallback = { isRunning: Boolean ->
     emitMonitorServiceStateChanged(isRunning)
   }
-  private val emitTrackedUsageChangedCallback = { emitTrackedUsageChanged() }
+  private val emitTrackedUsageChangedCallback: (Map<String, Long>) -> Unit = { usageByPackage ->
+    emitTrackedUsageChanged(usageByPackage)
+  }
 
   private val emitPermissionsChangedCallback = { queuePermissionsChangedEmit() }
   private val permissionsLifecycleListener =
@@ -148,9 +150,8 @@ class KeeptTurboModule(
             (0 until packageNames.size())
                 .mapNotNull { index -> packageNames.getString(index)?.takeIf { it.isNotEmpty() } }
 
-        val fromRepository =
-            dailyUsageRepository.getTodayForegroundMsForPackages(requestedPackages)
         val fromLive = FocusGuardMonitorService.getLiveUsageMsForPackages(requestedPackages)
+        val fromRepository = dailyUsageRepository.getTodayForegroundMsForPackages(requestedPackages)
         val usageByPackage =
             if (fromLive == null) {
               fromRepository
@@ -271,7 +272,17 @@ class KeeptTurboModule(
     }
   }
 
-  private fun emitTrackedUsageChanged() {
+  private fun emitTrackedUsageChanged(usageByPackage: Map<String, Long>) {
+    val packages = Arguments.createArray()
+    for ((packageName, usageMs) in usageByPackage) {
+      packages.pushMap(
+          Arguments.createMap().apply {
+            putString("packageName", packageName)
+            putDouble("usageMs", usageMs.toDouble())
+          },
+      )
+    }
+
     reactApplicationContext.runOnUiQueueThread {
       if (!reactApplicationContext.hasActiveReactInstance()) {
         return@runOnUiQueueThread
@@ -281,6 +292,7 @@ class KeeptTurboModule(
         emitOnTrackedUsageChanged(
             Arguments.createMap().apply {
               putDouble("changedAtMs", System.currentTimeMillis().toDouble())
+              putArray("packages", packages)
             },
         )
       }.onFailure { error ->

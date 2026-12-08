@@ -105,7 +105,7 @@ class ForegroundAppDetector(
         val endTime = System.currentTimeMillis()
         val startTime = endTime - EVENTS_WINDOW_MS
 
-        val events = usageStatsManager.queryEvents(startTime, endTime)
+        val events = usageStatsManager.queryEvents(startTime, endTime) ?: return null
         val event = UsageEvents.Event()
         var currentApp: String? = null
 

@@ -11,9 +11,10 @@ enum KeeptMonitoringScheduler {
   }
 
   private static let center = DeviceActivityCenter()
+  private static var appliedSignature: String?
 
   static var isRunning: Bool {
-    center.activities.contains(KeeptMonitoringNames.dailyActivity)
+    !monitoredActivities.isEmpty
   }
 
   @discardableResult
@@ -33,33 +34,42 @@ enum KeeptMonitoringScheduler {
       throw StartFailure.noTrackedApps
     }
 
-    stop()
+    let signature = eventSignature(snapshot)
+    if isRunning, signature == appliedSignature {
+      reapplyShields(snapshot: snapshot, selection: selection)
+      return true
+    }
 
-    let schedule = DeviceActivitySchedule(
-      intervalStart: DateComponents(hour: 0, minute: 0, second: 0),
-      intervalEnd: DateComponents(hour: 23, minute: 59, second: 59),
-      repeats: true
-    )
+    let shards = shard(events)
+    if !monitoredActivities.isEmpty {
+      center.stopMonitoring(monitoredActivities)
+    }
 
     do {
-      try center.startMonitoring(KeeptMonitoringNames.dailyActivity, during: schedule, events: events)
-      KeeptMonitoringStateStore.setEnabled(true)
-      emitMonitorState(isRunning: true)
-      return true
+      for (index, shardEvents) in shards.enumerated() {
+        try center.startMonitoring(KeeptMonitoringNames.activity(shard: index), during: daySchedule, events: shardEvents)
+      }
     } catch {
       throw StartFailure.scheduleFailed
     }
+
+    appliedSignature = signature
+    KeeptMonitoringStateStore.setEnabled(true)
+    emitMonitorState(isRunning: true)
+    reapplyShields(snapshot: snapshot, selection: selection)
+    return true
   }
 
   static func stop() {
-    center.stopMonitoring([KeeptMonitoringNames.dailyActivity])
+    let activities = monitoredActivities
+    if !activities.isEmpty {
+      center.stopMonitoring(activities)
+    }
+
+    appliedSignature = nil
     IosShieldStore.clearAll()
     KeeptMonitoringStateStore.setEnabled(false)
     emitMonitorState(isRunning: false)
-  }
-
-  private static func emitMonitorState(isRunning: Bool) {
-    KeeptTurboModuleEventDispatchers.emitMonitorServiceState(isRunning: isRunning)
   }
 
   static func rescheduleIfRunning() {
@@ -67,7 +77,26 @@ enum KeeptMonitoringScheduler {
       return
     }
 
-    _ = try? start()
+    do {
+      try start()
+    } catch {
+      appliedSignature = nil
+    }
+  }
+
+  private static var monitoredActivities: [DeviceActivityName] {
+    center.activities.filter { KeeptMonitoringNames.isKeeptActivity($0) }
+  }
+
+  /// Repeating schedules need a gap before the next start. 23:45 leaves 15 minutes before midnight.
+  private static let daySchedule = DeviceActivitySchedule(
+    intervalStart: DateComponents(hour: 0, minute: 0, second: 0),
+    intervalEnd: DateComponents(hour: 23, minute: 45, second: 0),
+    repeats: true
+  )
+
+  private static func emitMonitorState(isRunning: Bool) {
+    KeeptTurboModuleEventDispatchers.emitMonitorServiceState(isRunning: isRunning)
   }
 
   private static func buildEvents(
@@ -89,14 +118,66 @@ enum KeeptMonitoringScheduler {
 
       events[KeeptMonitoringNames.warningEvent(for: tokenId)] = DeviceActivityEvent(
         applications: Set([token]),
-        threshold: DateComponents(minute: warningMinutes)
+        threshold: threshold(minutes: warningMinutes)
       )
       events[KeeptMonitoringNames.blockEvent(for: tokenId)] = DeviceActivityEvent(
         applications: Set([token]),
-        threshold: DateComponents(minute: hardBlockMinutes)
+        threshold: threshold(minutes: hardBlockMinutes)
       )
     }
 
     return events
+  }
+
+  private static func threshold(minutes: Int) -> DateComponents {
+    let total = max(1, minutes)
+    return DateComponents(hour: total / 60, minute: total % 60)
+  }
+
+  private static func shard(
+    _ events: [DeviceActivityEvent.Name: DeviceActivityEvent]
+  ) -> [[DeviceActivityEvent.Name: DeviceActivityEvent]] {
+    let pairs = events.sorted { $0.key.rawValue < $1.key.rawValue }
+    let chunkSize = KeeptMonitoringNames.appsPerActivity * 2
+    var shards: [[DeviceActivityEvent.Name: DeviceActivityEvent]] = []
+    var index = 0
+
+    while index < pairs.count {
+      let end = min(index + chunkSize, pairs.count)
+      var shard: [DeviceActivityEvent.Name: DeviceActivityEvent] = [:]
+      for pair in pairs[index..<end] {
+        shard[pair.key] = pair.value
+      }
+      shards.append(shard)
+      index = end
+    }
+
+    return shards
+  }
+
+  private static func eventSignature(_ snapshot: IosTrackingSnapshot) -> String {
+    snapshot.trackedAppTokenIds.sorted().map { tokenId in
+      let limits = snapshot.limitsByTokenId[tokenId]
+      let warning = limits?.warningMinutes ?? 0
+      let block = limits?.hardBlockMinutes ?? 0
+      let strict = limits?.strictMode ?? false
+      return "\(tokenId):\(warning):\(block):\(strict)"
+    }.joined(separator: "|")
+  }
+
+  private static func reapplyShields(snapshot: IosTrackingSnapshot, selection: FamilyActivitySelection) {
+    for tokenId in snapshot.trackedAppTokenIds {
+      guard
+        let limits = snapshot.limitsByTokenId[tokenId],
+        let token = IosTokenCatalog.token(for: tokenId, in: selection)
+      else {
+        continue
+      }
+
+      let usageMinutes = Int(IosDailyUsageStore.usageMs(for: tokenId) / 60_000)
+      if usageMinutes >= limits.hardBlockMinutes {
+        IosShieldStore.shield(token: token)
+      }
+    }
   }
 }

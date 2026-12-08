@@ -24,13 +24,22 @@ private final class MonitorStateListenerToken: NSObject {
   }
 }
 
+private final class UsageListenerToken: NSObject {
+  let handler: (NSArray) -> Void
+
+  init(_ handler: @escaping (NSArray) -> Void) {
+    self.handler = handler
+  }
+}
+
 /** Routes native lifecycle signals to active Turbo Module listeners. */
 @objc final class KeeptTurboModuleEventDispatchers: NSObject {
   private static let lock = NSLock()
   private static var permissionsChangedListeners: [ListenerToken] = []
   private static var localDayChangedListeners: [DayKeyListenerToken] = []
   private static var monitorServiceStateListeners: [MonitorStateListenerToken] = []
-  private static var trackedUsageChangedListeners: [ListenerToken] = []
+  private static var trackedUsageChangedListeners: [UsageListenerToken] = []
+  private static var pendingUsagePackages: NSArray = []
   private static var pendingPermissionsChanged = false
   private static var pendingLocalDayKey: String?
   private static var pendingMonitorServiceState: Bool?
@@ -96,8 +105,8 @@ private final class MonitorStateListenerToken: NSObject {
     lock.unlock()
   }
 
-  @objc static func registerTrackedUsageChanged(_ callback: @escaping () -> Void) -> NSObject {
-    let token = ListenerToken(callback)
+  @objc static func registerTrackedUsageChanged(_ callback: @escaping (NSArray) -> Void) -> NSObject {
+    let token = UsageListenerToken(callback)
     lock.lock()
     trackedUsageChangedListeners.append(token)
     lock.unlock()
@@ -105,7 +114,7 @@ private final class MonitorStateListenerToken: NSObject {
   }
 
   @objc static func unregisterTrackedUsageChanged(_ token: NSObject) {
-    guard let token = token as? ListenerToken else {
+    guard let token = token as? UsageListenerToken else {
       return
     }
 
@@ -123,6 +132,7 @@ private final class MonitorStateListenerToken: NSObject {
     pendingPermissionsChanged = false
     pendingLocalDayKey = nil
     pendingMonitorServiceState = nil
+    pendingUsagePackages = []
     permissionsEmitScheduled = false
     trackedUsageEmitScheduled = false
     localDayEmitScheduled = false
@@ -205,8 +215,9 @@ private final class MonitorStateListenerToken: NSObject {
     }
   }
 
-  @objc static func emitTrackedUsageChanged() {
+  @objc static func emitTrackedUsageChanged(_ packages: NSArray) {
     lock.lock()
+    pendingUsagePackages = packages
     if trackedUsageChangedListeners.isEmpty {
       lock.unlock()
       return
@@ -220,17 +231,14 @@ private final class MonitorStateListenerToken: NSObject {
     trackedUsageEmitScheduled = true
     lock.unlock()
     scheduleOnMain {
+      let packages = takePendingUsagePackages()
       let handlers = snapshotTrackedUsageHandlers()
-      handlers.forEach { $0() }
+      handlers.forEach { $0(packages) }
     }
   }
 
   private static func scheduleOnMain(_ work: @escaping () -> Void) {
-    if Thread.isMainThread {
-      work()
-    } else {
-      DispatchQueue.main.async(execute: work)
-    }
+    DispatchQueue.main.async(execute: work)
   }
 
   private static func snapshotPermissionHandlers() -> [() -> Void] {
@@ -241,12 +249,19 @@ private final class MonitorStateListenerToken: NSObject {
     return handlers
   }
 
-  private static func snapshotTrackedUsageHandlers() -> [() -> Void] {
+  private static func snapshotTrackedUsageHandlers() -> [(NSArray) -> Void] {
     lock.lock()
     trackedUsageEmitScheduled = false
     let handlers = trackedUsageChangedListeners.map(\.handler)
     lock.unlock()
     return handlers
+  }
+
+  private static func takePendingUsagePackages() -> NSArray {
+    lock.lock()
+    let packages = pendingUsagePackages
+    lock.unlock()
+    return packages
   }
 
   private static func snapshotLocalDayHandlers() -> [(String) -> Void] {

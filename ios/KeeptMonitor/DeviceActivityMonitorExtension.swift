@@ -1,17 +1,10 @@
 import DeviceActivity
-import FamilyControls
-import ManagedSettings
 
 /// Device Activity Monitor extension — warning notifications and ManagedSettings shields.
 final class DeviceActivityMonitorExtension: DeviceActivityMonitor {
   override func intervalDidStart(for activity: DeviceActivityName) {
     super.intervalDidStart(for: activity)
     KeeptMonitorActions.handleIntervalStart()
-  }
-
-  override func intervalDidEnd(for activity: DeviceActivityName) {
-    super.intervalDidEnd(for: activity)
-    IosShieldStore.clearAll()
   }
 
   override func eventDidReachThreshold(_ event: DeviceActivityEvent.Name, activity: DeviceActivityName) {

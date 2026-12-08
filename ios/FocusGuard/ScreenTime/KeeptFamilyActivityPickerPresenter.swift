@@ -9,6 +9,11 @@ enum KeeptFamilyActivityPickerPresenter {
   private static var completion: Completion?
 
   static func present(_ onComplete: @escaping Completion) {
+    if completion != nil {
+      onComplete(.failure(PickerError.alreadyPresented))
+      return
+    }
+
     completion = onComplete
 
     guard let presenter = topViewController() else {
@@ -17,11 +22,16 @@ enum KeeptFamilyActivityPickerPresenter {
       return
     }
 
-    var selection = IosFamilyActivitySelectionStore.load()
+    let selection = IosFamilyActivitySelectionStore.load()
     let pickerView = FamilyActivityPickerSheet(
       selection: selection,
-      onCancel: { dismiss(from: presenter, result: .success([])) },
+      onCancel: { dismiss(from: presenter, result: .failure(PickerError.cancelled)) },
       onDone: { updatedSelection in
+        if !updatedSelection.categoryTokens.isEmpty || !updatedSelection.webDomainTokens.isEmpty {
+          dismiss(from: presenter, result: .failure(PickerError.appsOnly))
+          return
+        }
+
         IosFamilyActivitySelectionStore.save(updatedSelection)
         let payload = SelectedAppsPayloadBuilder.build(from: updatedSelection)
         dismiss(from: presenter, result: .success(payload))
@@ -54,11 +64,20 @@ enum KeeptFamilyActivityPickerPresenter {
 
   enum PickerError: LocalizedError {
     case missingPresenter
+    case cancelled
+    case alreadyPresented
+    case appsOnly
 
     var errorDescription: String? {
       switch self {
       case .missingPresenter:
         return "Unable to present the Screen Time app picker."
+      case .cancelled:
+        return "App picker cancelled."
+      case .alreadyPresented:
+        return "App picker is already open."
+      case .appsOnly:
+        return "Choose individual apps. Categories and websites can't be tracked."
       }
     }
   }

@@ -44,6 +44,9 @@ export const createManageAppsStyles = ({ colors, presets }: Theme) => {
       paddingHorizontal: 0,
       paddingBottom: spacing.xxxl,
     },
+    listRows: {
+      gap: 0,
+    },
     searchField: {
       ...layoutPresets.card,
       ...layoutPresets.rowCenter,

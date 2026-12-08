@@ -81,6 +81,7 @@ export const createNativeCatalogLoader = <T>(config: {
 type NativeKeyedCatalogLoader<T extends Record<string, number>> = {
   getCached: () => T | null;
   invalidate: () => void;
+  mergeCached: (values: Partial<T>) => void;
   loadForKeys: (keys: readonly string[], force?: boolean) => Promise<T>;
   prefetch: (keys: readonly string[]) => void;
 };
@@ -94,6 +95,7 @@ export const createNativeKeyedCatalogLoader = <T extends Record<string, number>>
     pendingKeys: new Set(),
     loadChain: Promise.resolve(),
   };
+  let generation = 0;
 
   const pickKeys = (source: T, keys: readonly string[]): T => {
     if (keys.length === 0) {
@@ -117,19 +119,35 @@ export const createNativeKeyedCatalogLoader = <T extends Record<string, number>>
   const hasAllKeys = (source: T, keys: readonly string[]): boolean => keys.every((key) => source[key] !== undefined);
 
   const invalidate = (): void => {
+    generation += 1;
     state.cached = null;
     state.pendingKeys.clear();
     state.loadChain = Promise.resolve();
     config.onInvalidate?.();
   };
 
+  const mergeCached = (values: Partial<T>): void => {
+    state.cached = { ...(state.cached ?? {}), ...values } as T;
+  };
+
   const enqueueLoad = (): Promise<void> => {
+    const generationAtStart = generation;
+
     state.loadChain = state.loadChain.then(async () => {
+      if (generationAtStart !== generation) {
+        return;
+      }
+
       let missing = [...state.pendingKeys].filter((key) => state.cached?.[key] === undefined);
       state.pendingKeys.clear();
 
       while (missing.length > 0) {
         const partial = await runDeferred(() => config.readKeys(missing), {} as T);
+
+        if (generationAtStart !== generation) {
+          return;
+        }
+
         state.cached = { ...(state.cached ?? {}), ...partial } as T;
 
         missing = [...state.pendingKeys].filter((key) => state.cached?.[key] === undefined);
@@ -146,6 +164,7 @@ export const createNativeKeyedCatalogLoader = <T extends Record<string, number>>
     }
 
     if (force) {
+      generation += 1;
       state.cached = null;
       config.onInvalidate?.();
     }
@@ -164,6 +183,7 @@ export const createNativeKeyedCatalogLoader = <T extends Record<string, number>>
   return {
     getCached: () => state.cached,
     invalidate,
+    mergeCached,
     loadForKeys,
     prefetch: (keys) => {
       loadForKeys(keys).catch(reportError);

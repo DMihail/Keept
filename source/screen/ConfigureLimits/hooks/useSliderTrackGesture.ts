@@ -1,10 +1,10 @@
 /** @format */
 
-import { type ComponentRef, useCallback, useMemo, useRef } from 'react';
+import { type ComponentRef, useCallback, useEffect, useMemo, useRef } from 'react';
 
 import type { LayoutChangeEvent, View } from 'react-native';
 import { Gesture } from 'react-native-gesture-handler';
-import { runOnJS } from 'react-native-reanimated';
+import { runOnJS, useSharedValue } from 'react-native-reanimated';
 
 import { sliderValueFromPosition } from '../utils/sliderValueFromPosition';
 
@@ -27,7 +27,12 @@ export const useSliderTrackGesture = ({
   onChange,
 }: SliderGestureParams) => {
   const trackRef = useRef<ComponentRef<typeof View>>(null);
-  const widthRef = useRef(0);
+  const widthSv = useSharedValue(0);
+  const minSv = useSharedValue(minMinutes);
+  const maxSv = useSharedValue(maxMinutes);
+  const stepSv = useSharedValue(stepMinutes);
+  const visualMinSv = useSharedValue(progressMinMinutes);
+  const committedSv = useSharedValue(valueMinutes);
   const paramsRef = useRef<SliderGestureParams>({
     valueMinutes,
     minMinutes,
@@ -45,48 +50,73 @@ export const useSliderTrackGesture = ({
     stepMinutes,
     onChange,
   };
+  minSv.value = minMinutes;
+  maxSv.value = maxMinutes;
+  stepSv.value = stepMinutes;
+  visualMinSv.value = progressMinMinutes;
 
-  const applyRelativeX = useCallback((x: number) => {
+  useEffect(() => {
+    committedSv.value = valueMinutes;
+  }, [committedSv, valueMinutes]);
+
+  const commitMinutes = useCallback((next: number) => {
     const params = paramsRef.current;
-    const width = widthRef.current;
-
-    if (width <= 0) {
-      return;
-    }
-
-    const next = sliderValueFromPosition(
-      x,
-      width,
-      params.minMinutes,
-      params.maxMinutes,
-      params.stepMinutes,
-      params.progressMinMinutes,
-    );
 
     if (next !== params.valueMinutes) {
       params.onChange(next);
     }
   }, []);
 
-  const handleTrackLayout = useCallback((event: LayoutChangeEvent) => {
-    const width = event.nativeEvent.layout.width;
+  const handleTrackLayout = useCallback(
+    (event: LayoutChangeEvent) => {
+      const width = event.nativeEvent.layout.width;
 
-    if (width > 0) {
-      widthRef.current = width;
-    }
-  }, []);
+      if (width > 0) {
+        widthSv.value = width;
+      }
+    },
+    [widthSv],
+  );
 
   const panGesture = useMemo(
     () =>
       Gesture.Pan()
         .minDistance(0)
         .onBegin((event) => {
-          runOnJS(applyRelativeX)(event.x);
+          'worklet';
+
+          const next = sliderValueFromPosition(
+            event.x,
+            widthSv.value,
+            minSv.value,
+            maxSv.value,
+            stepSv.value,
+            visualMinSv.value,
+          );
+
+          if (next !== committedSv.value) {
+            committedSv.value = next;
+            runOnJS(commitMinutes)(next);
+          }
         })
         .onUpdate((event) => {
-          runOnJS(applyRelativeX)(event.x);
+          'worklet';
+
+          const next = sliderValueFromPosition(
+            event.x,
+            widthSv.value,
+            minSv.value,
+            maxSv.value,
+            stepSv.value,
+            visualMinSv.value,
+          );
+
+          if (next !== committedSv.value) {
+            committedSv.value = next;
+            runOnJS(commitMinutes)(next);
+          }
         }),
-    [applyRelativeX],
+    [commitMinutes, committedSv, maxSv, minSv, stepSv, visualMinSv, widthSv],
   );
 
   return {

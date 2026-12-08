@@ -10,9 +10,9 @@ import com.focusguard.usage.UsageEventTypes
  * Unlike "last resumed" heuristics, this keeps tracked apps visible in split-screen and PiP
  * until they receive ACTIVITY_PAUSED / MOVE_TO_BACKGROUND.
  *
- * A sticky set survives quiet periods with no new events inside [WINDOW_MS]. Sticky entries
- * clear on an end event, [clear], day rollover, or after [STICKY_RETAIN_MS] without a confirming
- * start in a later window (missed pause safety valve).
+ * A sticky set survives quiet periods with no new events inside [WINDOW_MS]. Quiet windows
+ * do not refresh the timestamp. Sticky entries clear on an end event, [clear], day rollover,
+ * or after [STICKY_RETAIN_MS] without a confirming start (missed pause safety valve).
  */
 internal object OpenSessionTracker {
     private const val WINDOW_MS = 60_000L
@@ -33,7 +33,7 @@ internal object OpenSessionTracker {
         nowMs: Long = System.currentTimeMillis(),
     ): Set<String> {
         val startTime = nowMs - WINDOW_MS
-        val events = usageStatsManager.queryEvents(startTime, nowMs)
+        val events = usageStatsManager.queryEvents(startTime, nowMs) ?: return mergeSticky(emptySet(), emptySet(), nowMs)
         val event = UsageEvents.Event()
         val openInWindow = mutableSetOf<String>()
         val endedInWindow = mutableSetOf<String>()

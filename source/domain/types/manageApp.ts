@@ -6,7 +6,7 @@ export type AppCategory = string;
 export type ManageApp = {
   /** Android package name, e.g. `com.example.app`. */
   packageName: string;
-  /** iOS Screen Time token id (`ios-token-0`, …). Omitted on Android. */
+  /** Stable Screen Time token id on iOS. Omitted on Android. */
   tokenId?: string;
   appName: string;
   appImage: string;

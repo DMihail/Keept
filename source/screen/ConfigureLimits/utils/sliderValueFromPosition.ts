@@ -9,6 +9,8 @@ export const sliderValueFromPosition = (
   stepMinutes: number,
   visualMinMinutes?: number,
 ): number => {
+  'worklet';
+
   const visualMin = visualMinMinutes ?? minMinutes;
 
   if (trackWidth <= 0 || maxMinutes <= minMinutes) {

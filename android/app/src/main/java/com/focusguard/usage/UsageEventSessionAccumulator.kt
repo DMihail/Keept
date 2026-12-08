@@ -30,7 +30,18 @@ internal class UsageEventSessionAccumulator(
             return
         }
 
-        openSessionStartMs[packageName] = timeStampMs.coerceAtLeast(dayStartMs)
+        val startMs = timeStampMs.coerceAtLeast(dayStartMs)
+        val previousStartMs = openSessionStartMs[packageName]
+        if (previousStartMs != null) {
+            if (startMs <= previousStartMs) {
+                return
+            }
+
+            val durationMs = startMs - previousStartMs
+            completedUsageByPackage[packageName] = (completedUsageByPackage[packageName] ?: 0L) + durationMs
+        }
+
+        openSessionStartMs[packageName] = startMs
     }
 
     fun applyForegroundEnd(packageName: String, timeStampMs: Long) {

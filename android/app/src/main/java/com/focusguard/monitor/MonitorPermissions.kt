@@ -13,12 +13,17 @@ import androidx.core.content.ContextCompat
  * so callers don't need version-gating logic themselves.
  */
 internal object MonitorPermissions {
+    private const val POSITIVE_CACHE_MS = 30_000L
 
     @Volatile
     private var cachedCanRun: Boolean? = null
 
+    @Volatile
+    private var cachedCanRunAtMs = 0L
+
     fun invalidateCache() {
         cachedCanRun = null
+        cachedCanRunAtMs = 0L
     }
 
     fun resolveStartFailureReason(context: Context): String? =
@@ -32,17 +37,23 @@ internal object MonitorPermissions {
     /**
      * @return `true` if the monitor service can be safely started.
      *
-     * Positive results are never cached: usage and overlay access can be revoked while the FGS
-     * poll loop runs. Only a cached `false` is returned without re-checking (manifest permissions
-     * are not revocable at runtime); call [invalidateCache] before a start attempt after grants.
+     * A positive result is reused for [POSITIVE_CACHE_MS]. [invalidateCache] runs when permission
+     * events fire and when the service starts, so a revoke is picked up without checking AppOps
+     * on every poll. A cached `false` stays until that invalidation.
      */
     fun canRunMonitorService(context: Context): Boolean {
         if (cachedCanRun == false) {
             return false
         }
 
+        val nowMs = System.currentTimeMillis()
+        if (cachedCanRun == true && nowMs - cachedCanRunAtMs < POSITIVE_CACHE_MS) {
+            return true
+        }
+
         val canRun = resolveStartFailureReason(context) == null
-        cachedCanRun = if (canRun) null else false
+        cachedCanRun = canRun
+        cachedCanRunAtMs = nowMs
         return canRun
     }
 

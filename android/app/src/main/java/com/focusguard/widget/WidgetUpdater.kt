@@ -17,7 +17,7 @@ object WidgetUpdater {
     private const val THROTTLE_MS = 60_000L
     private const val LIVE_USAGE_THROTTLE_MS = 60_000L
     private const val URGENT_LIVE_THROTTLE_MS = 5_000L
-    private const val URGENT_REMAINING_MS = 15 * 60_000L
+    internal const val URGENT_REMAINING_MS = 15 * 60_000L
     private const val PENDING_INTENT_REQUEST_CODE = 4101
 
     private data class PendingWidgetUpdate(
@@ -26,6 +26,7 @@ object WidgetUpdater {
         val urgent: Boolean,
     )
 
+    private val pendingLock = Any()
     private val executor = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
     private val componentNameClass = FocusGuardWidgetProvider::class.java
@@ -51,7 +52,9 @@ object WidgetUpdater {
 
     fun onWidgetsDisabled() {
         hasPlacedWidgets = false
-        pendingUpdate = null
+        synchronized(pendingLock) {
+            pendingUpdate = null
+        }
         cancelDeferredUpdate()
     }
 
@@ -75,14 +78,21 @@ object WidgetUpdater {
                 force = force,
                 urgent = urgent,
             )
-        pendingUpdate = mergePendingUpdate(pendingUpdate, request)
-
         val now = System.currentTimeMillis()
-        val snapshot = pendingUpdate ?: return
+        val snapshot: PendingWidgetUpdate
+        val flushNow: Boolean
+        synchronized(pendingLock) {
+            pendingUpdate = mergePendingUpdate(pendingUpdate, request)
+            snapshot = pendingUpdate ?: return
+            flushNow = snapshot.force || !isThrottled(now, snapshot)
+            if (flushNow) {
+                pendingUpdate = null
+            }
+        }
 
-        if (snapshot.force || !isThrottled(now, snapshot)) {
+        if (flushNow) {
             cancelDeferredUpdate()
-            flushPendingUpdate(appContext)
+            flushSnapshot(appContext, snapshot)
             return
         }
 
@@ -111,9 +121,17 @@ object WidgetUpdater {
     }
 
     private fun flushPendingUpdate(context: Context) {
-        val snapshot = pendingUpdate ?: return
-        pendingUpdate = null
+        val snapshot =
+            synchronized(pendingLock) {
+                val current = pendingUpdate
+                pendingUpdate = null
+                current
+            } ?: return
 
+        flushSnapshot(context, snapshot)
+    }
+
+    private fun flushSnapshot(context: Context, snapshot: PendingWidgetUpdate) {
         executor.execute {
             val manager = AppWidgetManager.getInstance(context)
             val componentName = ComponentName(context, componentNameClass)

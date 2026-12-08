@@ -20,6 +20,7 @@ export type MonitorServiceStateChangedEvent = Readonly<{
 /** Emitted when tracked-app usage totals change while monitoring is active. */
 export type TrackedUsageChangedEvent = Readonly<{
   changedAtMs: number;
+  packages: ReadonlyArray<PackageUsage>;
 }>;
 
 /** Daily foreground usage for a single tracked package. */
@@ -32,7 +33,7 @@ export type PackageUsage = Readonly<{
 export type InstallApp = Readonly<{
   /** Unique application identifier, e.g. `com.example.app` on Android. */
   packageName: string;
-  /** Opaque Screen Time token id on iOS (`ios-token-0`, …). */
+  /** Stable Screen Time token id on iOS. Omitted on Android. */
   tokenId?: string;
   /** Human-readable application label. */
   appName: string;

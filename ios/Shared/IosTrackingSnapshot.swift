@@ -62,6 +62,14 @@ enum IosTrackingSnapshotStore {
   }
 
   static func writeJson(_ snapshotJson: String, to defaults: UserDefaults? = KeeptAppGroup.defaults) {
+    guard
+      let data = snapshotJson.data(using: .utf8),
+      let snapshot = try? JSONDecoder().decode(IosTrackingSnapshot.self, from: data),
+      snapshot.isValid
+    else {
+      return
+    }
+
     defaults?.set(snapshotJson, forKey: KeeptAppGroup.StorageKey.iosTrackingSnapshot)
   }
 }

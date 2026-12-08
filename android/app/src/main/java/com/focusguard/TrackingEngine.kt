@@ -58,6 +58,9 @@ class TrackingEngine(
     private var monitoringJob: Job? = null
     private val monitorMutex = Mutex()
 
+    @Volatile
+    private var engineGeneration = 0
+
     private val foregroundStabilizer = ForegroundStabilizer()
 
     /** Package currently over its hard block limit; overlay should stay until snooze or user leaves. */
@@ -107,6 +110,7 @@ class TrackingEngine(
 
     /** Clears live-session baselines after a local day rollover. */
     fun onLocalDayChanged() {
+        engineGeneration += 1
         liveUsageEstimator.clearBaselinesForNewDay()
         OpenSessionTracker.clear()
         TrackedUsageChangeEmitter.onLocalDayChanged()
@@ -122,6 +126,7 @@ class TrackingEngine(
 
     /** Cancels the polling coroutine and dismisses any active block overlay. */
     fun stop() {
+        engineGeneration += 1
         monitoringJob?.cancel()
         monitoringJob = null
         consecutivePollFailures = 0
@@ -158,7 +163,12 @@ class TrackingEngine(
         val trackedOpenSessions = openSessions.filter { packageName -> isTrackedApp(packageName) }.toSet()
 
         val previousStable = foregroundStabilizer.stableForeground
-        val foregroundApp = foregroundStabilizer.resolve(detector.getForegroundApp())
+        val detectedForeground = detector.getForegroundApp()
+        val rawForeground =
+            detectedForeground
+                ?: previousStable?.takeIf { packageName -> packageName in openSessions }
+                ?: trackedOpenSessions.firstOrNull()
+        val foregroundApp = foregroundStabilizer.resolve(rawForeground)
         val enteredNewForeground = foregroundApp != null && foregroundApp != previousStable
 
         val packagesToEvaluate = linkedSetOf<String>()
@@ -299,7 +309,7 @@ class TrackingEngine(
         val urgent =
             foregroundPackage != null &&
                 isTrackedApp(foregroundPackage) &&
-                usageOverrides != null
+                isWidgetUrgent(foregroundPackage, usageOverrides)
         WidgetUpdater.scheduleUpdate(context, usageOverrides, urgent = urgent)
     }
 
@@ -348,12 +358,32 @@ class TrackingEngine(
         }
     }
 
+    private fun isWidgetUrgent(
+        packageName: String,
+        usageOverrides: Map<String, Long>?,
+    ): Boolean {
+        val usedMs = usageOverrides?.get(packageName) ?: return false
+
+        return when (val state = NextBlockResolver.resolveAppBlockState(packageName, usedMs)) {
+            is NextBlockResolver.AppBlockState.UnderLimit ->
+                state.remainingUntilBlockMs <= WidgetUpdater.URGENT_REMAINING_MS
+            is NextBlockResolver.AppBlockState.SnoozeCountdown ->
+                state.remainingMs <= WidgetUpdater.URGENT_REMAINING_MS
+            NextBlockResolver.AppBlockState.HardBlocked -> true
+        }
+    }
+
     private fun ensureBlockOverlayVisible(
         packageName: String,
         limits: TrackingConfigRepository.AppLimitConfig,
         usedTodayMs: Long,
     ) {
+        val generation = engineGeneration
         runOnMainThread {
+            if (generation != engineGeneration) {
+                return@runOnMainThread
+            }
+
             val alreadyVisible =
                 BlockOverlayManager.isShowing() &&
                     BlockOverlayManager.getShowingPackage() == packageName

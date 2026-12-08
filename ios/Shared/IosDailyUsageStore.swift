@@ -14,14 +14,17 @@ enum IosDailyUsageStore {
     return "\(components.year ?? 0)-\(components.month ?? 0)-\(components.day ?? 0)"
   }
 
-  static func resetForNewDayIfNeeded(calendar: Calendar = .current) {
+  @discardableResult
+  static func resetForNewDayIfNeeded(calendar: Calendar = .current) -> Bool {
     let today = currentDayKey(calendar: calendar)
-    var snapshot = readSnapshot()
+    let snapshot = readSnapshot()
 
-    if snapshot.dayKey != today {
-      snapshot = IosDailyUsageSnapshot(dayKey: today, usageMsByTokenId: [:])
-      writeSnapshot(snapshot)
+    if snapshot.dayKey == today {
+      return false
     }
+
+    writeSnapshot(IosDailyUsageSnapshot(dayKey: today, usageMsByTokenId: [:]))
+    return true
   }
 
   static func usageMs(for tokenId: String) -> Int64 {
@@ -64,6 +67,15 @@ enum IosDailyUsageStore {
     writeSnapshot(IosDailyUsageSnapshot(dayKey: currentDayKey(), usageMsByTokenId: [:]))
   }
 
+  static func currentUsageMsByTokenId() -> [String: Int64] {
+    resetForNewDayIfNeeded()
+    return readSnapshot().usageMsByTokenId
+  }
+
+  static func reportGeneration() -> Int {
+    KeeptAppGroup.defaults?.integer(forKey: KeeptAppGroup.StorageKey.usageReportGeneration) ?? 0
+  }
+
   private static func readSnapshot() -> IosDailyUsageSnapshot {
     guard
       let raw = KeeptAppGroup.defaults?.string(forKey: KeeptAppGroup.StorageKey.iosDailyUsage),
@@ -82,5 +94,8 @@ enum IosDailyUsageStore {
     }
 
     KeeptAppGroup.defaults?.set(raw, forKey: KeeptAppGroup.StorageKey.iosDailyUsage)
+    let nextGeneration = reportGeneration() + 1
+    KeeptAppGroup.defaults?.set(nextGeneration, forKey: KeeptAppGroup.StorageKey.usageReportGeneration)
+    KeeptAppGroup.defaults?.synchronize()
   }
 }

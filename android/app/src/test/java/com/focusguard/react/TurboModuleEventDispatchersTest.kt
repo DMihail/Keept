@@ -70,7 +70,7 @@ class TurboModuleEventDispatchersTest {
     @Test
     fun deliversTrackedUsageChangedToRegisteredListener() {
         var received = false
-        TurboModuleEventDispatchers.registerTrackedUsageChanged {
+        TurboModuleEventDispatchers.registerTrackedUsageChanged { _ ->
             received = true
         }
 

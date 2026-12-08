@@ -23,8 +23,14 @@ type MonitorServiceStateChangedEventCodegen = Readonly<{
   changedAtMs: number;
 }>;
 
+type TrackedUsagePackageCodegen = Readonly<{
+  packageName: string;
+  usageMs: number;
+}>;
+
 type TrackedUsageChangedEventCodegen = Readonly<{
   changedAtMs: number;
+  packages: ReadonlyArray<TrackedUsagePackageCodegen>;
 }>;
 
 type MonitorServiceStartResultCodegen = {

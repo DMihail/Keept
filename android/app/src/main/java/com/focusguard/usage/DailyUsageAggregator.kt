@@ -165,7 +165,7 @@ internal object DailyUsageAggregator {
         dayStartMs: Long,
         accumulator: UsageEventSessionAccumulator,
     ) {
-        val events = usageStatsManager.queryEvents(rangeStartMs, rangeEndMs)
+        val events = usageStatsManager.queryEvents(rangeStartMs, rangeEndMs) ?: return
         val event = UsageEvents.Event()
 
         while (events.hasNextEvent()) {

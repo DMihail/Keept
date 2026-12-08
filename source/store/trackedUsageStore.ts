@@ -3,7 +3,12 @@ import { create } from 'zustand';
 import { reportError } from '@/crashlytics/reportError';
 import { getManageAppKey } from '@/domain/appKey';
 import type { UsageByPackage } from '@/domain/usageStatsCatalog';
-import { getCachedUsageByPackage, invalidateUsageStatsCache, loadUsageByPackage } from '@/domain/usageStatsCatalog';
+import {
+  getCachedUsageByPackage,
+  invalidateUsageStatsCache,
+  loadUsageByPackage,
+  mergeCachedUsageByPackage,
+} from '@/domain/usageStatsCatalog';
 import { getLocalDayKey } from '@/utils/usage/localDayKey';
 
 import { selectedAppsStore } from './selectedAppsStore';
@@ -136,11 +141,6 @@ const runRefreshBatch = async (
   set: TrackedUsageSetState,
 ): Promise<void> => {
   const dayChanged = ensureCurrentUsageDay();
-
-  if (force || dayChanged) {
-    invalidateUsageStatsCache();
-  }
-
   const shouldForce = force || dayChanged;
   const nextUsage = await loadUsageByPackage(packageNames, shouldForce).catch((error) => {
     reportError(error);
@@ -175,6 +175,26 @@ export const trackedUsageStore = create<TrackedUsageStore>((set) => ({
   isRefreshingUsage: false,
 
   seedUsageFromCache,
+
+  applyNativeUsage: (packages) => {
+    if (packages.length === 0) {
+      return;
+    }
+
+    const nextUsage: UsageByPackage = {};
+
+    for (const entry of packages) {
+      nextUsage[entry.packageName] = entry.usageMs;
+    }
+
+    mergeCachedUsageByPackage(nextUsage);
+
+    set((state) => {
+      const mergedUsage = mergeUsageForKeys(state.usageByPackage, nextUsage, Object.keys(nextUsage), false);
+
+      return hasUsageChanged(state.usageByPackage, mergedUsage) ? { usageByPackage: mergedUsage } : state;
+    });
+  },
 
   refreshUsage: async (packageNames, force = false) => {
     if (packageNames.length === 0) {

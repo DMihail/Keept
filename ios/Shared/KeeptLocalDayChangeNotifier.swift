@@ -95,6 +95,8 @@ import Foundation
 
   private static func publishDayChange(dayKey: String) {
     IosDailyUsageStore.resetForNewDayIfNeeded()
+    IosShieldStore.clearAll()
+    KeeptMonitoringScheduler.rescheduleIfRunning()
     KeeptTrackedUsageChangeEmitter.onLocalDayChanged()
     KeeptTurboModuleEventDispatchers.emitLocalDayChanged(dayKey: dayKey)
   }
