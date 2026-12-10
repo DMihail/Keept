@@ -53,8 +53,8 @@ export const useThemeSetting = () => {
       preference === 'system'
         ? THEME_DESCRIPTION_KEY.system
         : isDarkModeEnabled
-        ? THEME_DESCRIPTION_KEY.dark
-        : THEME_DESCRIPTION_KEY.light,
+          ? THEME_DESCRIPTION_KEY.dark
+          : THEME_DESCRIPTION_KEY.light,
     setDarkModeEnabled,
   };
 };

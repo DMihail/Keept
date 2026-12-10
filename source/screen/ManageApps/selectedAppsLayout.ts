@@ -20,8 +20,8 @@ export const getSelectedAppsLayout = (windowWidth: number, chipCount: number) =>
     chipCount <= 0
       ? 0
       : usesColumnScroll
-      ? TWO_ROW_CHIP_STRIP_HEIGHT
-      : rowCount * SELECTED_CHIP_HEIGHT + (rowCount - 1) * spacing.sm;
+        ? TWO_ROW_CHIP_STRIP_HEIGHT
+        : rowCount * SELECTED_CHIP_HEIGHT + (rowCount - 1) * spacing.sm;
 
   return {
     stripWidth,

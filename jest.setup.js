@@ -1,7 +1,5 @@
 /** @format */
 
-/* eslint-env jest */
-
 jest.mock('@/crashlytics/reportError', () => ({
   reportError: jest.fn(),
 }));

@@ -59,7 +59,7 @@ const createRootScreens = () =>
       screen: LegalDocumentScreen,
       options: rootScreenTransitionOptions.legalDocument,
     },
-  } as const);
+  }) as const;
 
 export const createRootStack = (initialRouteName: keyof RootStackParamList) =>
   createNativeStackNavigator({
