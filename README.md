@@ -1,29 +1,97 @@
 # Keept
 
-Cross-platform screen-time app: track distracting apps, warn before limits, and block when limits are reached.
+Keept is a phone app that helps a person notice distracting apps, get a warning before a limit, and have the app blocked
+when the limit is reached. It runs on Android and iPhone. The interface and the in-app legal text are in English and
+Russian.
 
-Built with React Native **0.88** (New Architecture, Turbo Modules) and React **19.3**.
+The product name, store IDs, and links use **Keept**. This repository folder is still named `FocusGuard`. That older
+name also remains in the Android code package and the Xcode project so existing builds keep working.
 
-> **Repo vs product:** the folder is still `FocusGuard`; the product, store IDs, and deep links use **Keept**. Legacy
-> Kotlin namespace `com.focusguard` and Xcode target `FocusGuard` remain for build compatibility.
+This file starts with a product overview. The engineering guide below is for people who build or review the code.
 
-## Features
+## Product overview
 
-| Capability       | Android                                     | iOS                                  |
-| ---------------- | ------------------------------------------- | ------------------------------------ |
-| Usage monitoring | Foreground service + `UsageStatsManager`    | DeviceActivity monitor extension     |
-| Soft warnings    | Local notification                          | Local notification                   |
-| Hard block       | Full-screen overlay (`SYSTEM_ALERT_WINDOW`) | ManagedSettings shield               |
-| App selection    | Installed-apps catalog                      | `FamilyActivityPicker` (Screen Time) |
-| Per-app limits   | Warning + hard-block sliders, strict mode   | Same JS UI                           |
-| Dashboard        | Focus score, distracting apps, monitoring   | Same JS UI                           |
-| Statistics       | Usage history charts, focus trend, top apps | Same JS UI                           |
-| Home widget      | Next-block countdown (Android)              | —                                    |
-| Boot / resume    | `BootCompletedReceiver`, service restore    | Scheduler + App Group state          |
+A person chooses which apps to watch, sets a warning and a hard limit for each one, and can turn monitoring on or off.
+The home screen shows a score for the day and the apps that are using up their limits. A statistics screen shows usage
+over time. Android also has a home-screen widget with the time left until the next block.
 
-All limit and selection data stays on device. No account or cloud sync.
+There is no account and no cloud copy of usage, selected apps, or limits. Those stay on the phone.
 
-## Tech stack
+|                    | Android                                  | iPhone                                                                                                                                 |
+| ------------------ | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Choosing apps      | List of apps installed on the phone      | Apple’s Screen Time picker. Apple does not give the app the real app ids, so Keept keeps its own labels for the apps the person picked |
+| Warning            | A notification on the phone              | A notification on the phone                                                                                                            |
+| Block              | A full-screen cover over the blocked app | An Apple Screen Time shield                                                                                                            |
+| After restart      | Monitoring can resume                    | Monitoring can resume                                                                                                                  |
+| Home-screen widget | Time until the next block                | Not available                                                                                                                          |
+
+On Android, the block screen can offer five more minutes. Strict mode turns that pause off.
+
+### What stays on the phone
+
+- Selected apps, limits, monitoring state, and usage history are stored on the device.
+- That app store is encrypted with a key that is created on the device and is not put in the app or uploaded. Android
+  keeps the key in the Android Keystore. iPhone keeps it in the Keychain.
+- iPhone monitoring extensions also keep a local copy in an Apple shared container (`group.com.keept.shared`) so they
+  can run when the main app is closed. That container is on the device. It is not the encrypted app store, and it is not
+  uploaded.
+- Release builds may send crash reports to Google Firebase Crashlytics (stack trace, device model, OS version, app
+  version). Those reports do not include usage history, selected apps, or limits. Debug builds do not send crash
+  reports.
+- Keept does not collect contacts, messages, photos, or browsing history, does not sell usage data, and does not use
+  usage data for advertising.
+
+The in-app Data Privacy and Terms & Privacy screens are the wording a user sees. They live in
+`source/screen/Legal/data/`.
+
+### Access the app asks for
+
+People can turn these off in system settings. A feature that needs one of them stops working without it.
+
+| Access                                                       | Why                                                                                                             |
+| ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| Android Usage Access                                         | Read how long the selected apps have been in the foreground                                                     |
+| Android “Display over other apps”                            | Show the block screen                                                                                           |
+| Android notification                                         | Optional limit warnings                                                                                         |
+| Android battery exemption and a visible ongoing notification | Keep monitoring running after the person leaves Keept or restarts the phone                                     |
+| Android installed-apps list                                  | Show apps that can be given a limit                                                                             |
+| iPhone Screen Time                                           | Let the person pick apps and apply the limits they set. This is self-control only, not a parent-control profile |
+| iPhone notifications                                         | Optional limit warnings                                                                                         |
+
+### Versions in this repository
+
+These three numbers are not the same today. Store releases should treat them as separate until they are aligned.
+
+|                                 | Value                     |
+| ------------------------------- | ------------------------- |
+| JavaScript package              | 1.1.2                     |
+| Android store version           | 1.1.4 (build 19)          |
+| iPhone store version            | 1.0.0 (build 1)           |
+| Android / iPhone application id | `com.keept`               |
+| In-app support address          | `dzezelomihail@gmail.com` |
+
+---
+
+## Engineering guide
+
+React Native **0.89.0** (New Architecture, Turbo Modules) and React **19.3.1**.
+
+### Features and the code that implements them
+
+| Capability       | Android                                     | iOS                                                               |
+| ---------------- | ------------------------------------------- | ----------------------------------------------------------------- |
+| Usage monitoring | Foreground service + `UsageStatsManager`    | DeviceActivity monitor extension                                  |
+| Soft warnings    | Local notification                          | Local notification                                                |
+| Hard block       | Full-screen overlay (`SYSTEM_ALERT_WINDOW`) | ManagedSettings shield                                            |
+| App selection    | Installed-apps catalog                      | `FamilyActivityPicker` (Screen Time)                              |
+| Per-app limits   | Warning + hard-block sliders, strict mode   | Same JS UI                                                        |
+| Dashboard        | Focus score, distracting apps, monitoring   | Same JS UI                                                        |
+| Statistics       | Usage history charts, focus trend, top apps | Same JS UI                                                        |
+| Home widget      | Next-block countdown                        | —                                                                 |
+| Boot / resume    | `BootCompletedReceiver`, service restore    | Scheduler + App Group state                                       |
+| Daily schedule   | Poll loop while monitoring is on            | DeviceActivity from 00:00 through 23:59:59, repeating at midnight |
+
+### Tech stack
 
 | Layer          | Choices                                                                 |
 | -------------- | ----------------------------------------------------------------------- |
@@ -35,7 +103,7 @@ All limit and selection data stays on device. No account or cloud sync.
 | iOS native     | Swift, Family Controls, DeviceActivity + Report extensions, UIScene     |
 | Quality        | ESLint, Prettier, Husky, lint-staged, Jest                              |
 
-**Requirements:** Node **^22.22.1 / ^24.3 / ≥26** (RN 0.88 + lint-staged 17), JDK **17** (Android), Xcode **16+** with
+**Requirements:** Node **^22.22.1 / ^24.3 / ≥26** (RN 0.89 + lint-staged 17), JDK **17** (Android), Xcode **16+** with
 UIScene support (iOS), CocoaPods. Min iOS **16.0** (app + pods; Podfile pins every pod `IPHONEOS_DEPLOYMENT_TARGET` to
 16.0 for Xcode 27). Reanimated **4.8** requires Worklets **0.14.x**.
 
@@ -170,7 +238,7 @@ npx react-native start --reset-cache
 
 ### Android
 
-1. Device or emulator with API 24+ (target SDK 36).
+1. Device or emulator with API 24+ (target SDK 37).
 2. Firebase Crashlytics stub for local/CI builds:
    ```sh
    cp android/app/google-services.ci.json android/app/google-services.json
@@ -329,17 +397,19 @@ change, and Configure Limits day rollover. `trackedUsageStore` coalesces concurr
 ### Storage
 
 ```text
-Zustand persist ──► MMKV "keept-storage"
+Zustand persist ──► MMKV "keept-storage" (AES-128, device-bound key)
                          │
                          ├── native-*-snapshot (via createNativeSnapshotSync → Turbo sync*)
                          │     tracking / monitoring / settings flat JSON
                          └── Zustand JSON blobs (selected apps, limits, monitoring, …)
 
 Android FGS reads flat snapshots + MMKV persist keys (in-process memory cache on the poll path).
-iOS extensions read App Group UserDefaults written by the main app.
+The same key is stored in Android Keystore and applied in Application.onCreate before JS starts.
+iOS JS reads the key from the Keychain. iOS extensions do not open this MMKV file; they read App Group UserDefaults.
 ```
 
-JS MMKV uses `mode: 'multi-process'` and `compareBeforeSet: true` (skips identical Zustand/history rewrites).
+JS MMKV uses `mode: 'multi-process'` and `compareBeforeSet: true` (skips identical Zustand/history rewrites). The first
+open of an existing plaintext file encrypts it once. Later opens pass the device key.
 
 JS writers share `source/store/syncNativeSnapshot.ts` (`createNativeSnapshotSync`): dedupe identical JSON, then Turbo
 Module write, or MMKV fallback if the module is unavailable. Keep the three Kotlin/Swift snapshot stores separate —
@@ -423,7 +493,8 @@ under `source/screen/Legal/data/` (EN/RU + Android/iOS in one builder per docume
 GitHub Actions (`.github/workflows/ci.yml`), New Architecture enabled:
 
 1. **check** — `npm run check` on Node 22
-2. **android** — `assembleDebug` + `:app:testDebugUnitTest` (API 37, NDK 27.1.12297006), only after **check**
+2. **android** — `assembleDebug` + `:app:testDebugUnitTest` (API 37), only after **check**. The project pins NDK
+   `28.2.13676358` in `android/build.gradle`. The workflow still installs NDK `27.1.12297006`.
 
 Gradle is scoped to **`:app`** unit tests. Dependency modules (notably `@react-native-firebase/app`) ship Robolectric
 suites that fail when `compileSdk` 37 exceeds Robolectric 4.14’s max API 35 — do not run unscoped `testDebugUnitTest` in
@@ -458,7 +529,7 @@ Run on a physical Android 14+ device (and one Android 15+ if available) before s
 | Legacy Zustand → flat migrate                             | Monitoring/settings native reads use flat snapshots; one-time migrate from Zustand blobs remains until installs without flat keys are gone.                        |
 | Legacy namespaces                                         | `com.keept` app id vs `com.focusguard` Kotlin / `FocusGuard` Xcode target — keep until coordinated rename.                                                         |
 | `source/types/react-native-codegen.d.ts`                  | Ambient types for Strict API + codegen deep import; drop when RN exports public CodegenTypes.                                                                      |
-| `targetSdk` 36 vs `compileSdk` 37                         | Matches RN 0.88 template; bump target when Play policy + edge-to-edge QA allow.                                                                                    |
+| CI NDK vs project NDK                                     | `android/build.gradle` pins NDK 28.2.13676358. `.github/workflows/ci.yml` still installs 27.1.12297006.                                                            |
 | No iOS CI                                                 | Pods/Xcode/Firebase regressions stay local-only.                                                                                                                   |
 | Instrumented `androidTest` suite                          | Unit + Robolectric cover native stores; full device instrumentation still optional.                                                                                |
 

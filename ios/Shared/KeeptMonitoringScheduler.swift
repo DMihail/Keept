@@ -88,10 +88,10 @@ enum KeeptMonitoringScheduler {
     center.activities.filter { KeeptMonitoringNames.isKeeptActivity($0) }
   }
 
-  /// Repeating schedules need a gap before the next start. 23:45 leaves 15 minutes before midnight.
+  /// Covers the calendar day. The next repeat starts at midnight, where `intervalDidStart` rolls the day.
   private static let daySchedule = DeviceActivitySchedule(
     intervalStart: DateComponents(hour: 0, minute: 0, second: 0),
-    intervalEnd: DateComponents(hour: 23, minute: 45, second: 0),
+    intervalEnd: DateComponents(hour: 23, minute: 59, second: 59),
     repeats: true
   )
 
