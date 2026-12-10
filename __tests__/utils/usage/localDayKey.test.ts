@@ -1,4 +1,4 @@
-import { compareLocalDayKeys, getLocalDayKey, parseLocalDayKey } from '@/utils/usage/localDayKey';
+import { compareLocalDayKeys, getLocalDayKey, isLocalDayKey, parseLocalDayKey } from '@/utils/usage/localDayKey';
 
 describe('localDayKey', () => {
   it('builds a stable key from the local calendar date', () => {
@@ -9,6 +9,13 @@ describe('localDayKey', () => {
     expect(parseLocalDayKey('2026-6-22')).toBeGreaterThan(parseLocalDayKey('2026-6-20'));
     expect(compareLocalDayKeys('2026-6-20', '2026-10-5')).toBeGreaterThan(0);
     expect(compareLocalDayKeys('2026-10-5', '2026-6-20')).toBeLessThan(0);
+  });
+
+  it('accepts unpadded calendar keys and rejects malformed ones', () => {
+    expect(isLocalDayKey('2026-6-22')).toBe(true);
+    expect(isLocalDayKey('2026-02-31')).toBe(false);
+    expect(isLocalDayKey('2026-6-22T00')).toBe(false);
+    expect(isLocalDayKey('06-22-2026')).toBe(false);
   });
 
   it('treats malformed day keys as equal when comparing', () => {

@@ -7,6 +7,7 @@ enum KeeptFamilyActivityPickerPresenter {
   typealias Completion = (Result<[[String: String]], Error>) -> Void
 
   private static var completion: Completion?
+  private static let dismissWatcher = PickerDismissWatcher()
 
   static func present(_ onComplete: @escaping Completion) {
     if completion != nil {
@@ -40,14 +41,24 @@ enum KeeptFamilyActivityPickerPresenter {
 
     let hostingController = UIHostingController(rootView: pickerView)
     hostingController.modalPresentationStyle = .formSheet
+    dismissWatcher.onUserDismiss = {
+      finish(.failure(PickerError.cancelled))
+    }
+    hostingController.presentationController?.delegate = dismissWatcher
     presenter.present(hostingController, animated: true)
+    hostingController.presentationController?.delegate = dismissWatcher
   }
 
   private static func dismiss(from presenter: UIViewController, result: Result<[[String: String]], Error>) {
     presenter.dismiss(animated: true) {
-      completion?(result)
-      completion = nil
+      finish(result)
     }
+  }
+
+  private static func finish(_ result: Result<[[String: String]], Error>) {
+    let callback = completion
+    completion = nil
+    callback?(result)
   }
 
   private static func topViewController() -> UIViewController? {
@@ -80,6 +91,14 @@ enum KeeptFamilyActivityPickerPresenter {
         return "Choose individual apps. Categories and websites can't be tracked."
       }
     }
+  }
+}
+
+private final class PickerDismissWatcher: NSObject, UIAdaptivePresentationControllerDelegate {
+  var onUserDismiss: (() -> Void)?
+
+  func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {
+    onUserDismiss?()
   }
 }
 

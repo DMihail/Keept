@@ -18,7 +18,7 @@ const cardTiming = (easing: (value: number) => number) =>
   ({
     duration: PERMISSION_CARD_ANIMATION_MS,
     easing,
-  } as const);
+  }) as const;
 
 /** Drives granted/pending transition styles on the permission card (UI thread). */
 export const usePermissionCardAnimation = (permissionId: PermissionId, status: PermissionStatus) => {

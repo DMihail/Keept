@@ -12,9 +12,33 @@ jest.mock('@/domain/usageStatsCatalog', () => ({
   getCachedUsageByPackage: jest.fn(() => null),
   invalidateUsageStatsCache: jest.fn(),
   loadUsageByPackage: jest.fn(),
+  mergeCachedUsageByPackage: jest.fn(),
 }));
 
 const mockedLoadUsageByPackage = loadUsageByPackage as jest.MockedFunction<typeof loadUsageByPackage>;
+
+describe('trackedUsageStore.applyNativeUsage', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    resetTrackedUsageRefreshForTests();
+    resetTrackedUsageSeedForTests();
+    trackedUsageStore.setState({ usageByPackage: { 'com.social.chat': 1_000 }, isRefreshingUsage: false });
+    ensureCurrentUsageDay();
+  });
+
+  it('keeps finite non-negative usage and drops invalid entries', () => {
+    trackedUsageStore.getState().applyNativeUsage([
+      { packageName: 'com.social.chat', usageMs: 1_500 },
+      { packageName: '', usageMs: 9_000 },
+      { packageName: 'com.game.puzzle', usageMs: Number.NaN },
+      { packageName: 'com.bad.negative', usageMs: -1 },
+    ]);
+
+    expect(trackedUsageStore.getState().usageByPackage).toEqual({
+      'com.social.chat': 1_500,
+    });
+  });
+});
 
 describe('trackedUsageStore.refreshUsage', () => {
   beforeEach(() => {

@@ -184,7 +184,19 @@ export const trackedUsageStore = create<TrackedUsageStore>((set) => ({
     const nextUsage: UsageByPackage = {};
 
     for (const entry of packages) {
+      if (typeof entry.packageName !== 'string' || entry.packageName.length === 0) {
+        continue;
+      }
+
+      if (typeof entry.usageMs !== 'number' || !Number.isFinite(entry.usageMs) || entry.usageMs < 0) {
+        continue;
+      }
+
       nextUsage[entry.packageName] = entry.usageMs;
+    }
+
+    if (Object.keys(nextUsage).length === 0) {
+      return;
     }
 
     mergeCachedUsageByPackage(nextUsage);

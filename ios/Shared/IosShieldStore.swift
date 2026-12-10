@@ -11,6 +11,11 @@ enum IosShieldStore {
     store.shield.applications = applications
   }
 
+  /// Replaces the shielded set. A same-day schedule restart must drop apps that are no longer over the limit.
+  static func replaceShields(with tokens: Set<ApplicationToken>) {
+    store.shield.applications = tokens.isEmpty ? nil : tokens
+  }
+
   static func removeShield(token: ApplicationToken) {
     guard var applications = store.shield.applications else {
       return

@@ -7,7 +7,7 @@ import { useFocusEffect, useIsFocused } from '@react-navigation/native';
 import { useAppStateOnActive } from '@/hooks/useAppStateOnActive';
 import { subscribeLocalDayChanged } from '@/specs';
 import { runCoalescedLocalDayChangeRefresh } from '@/store/usageDayChangeCoordinator';
-import { getLocalDayKey } from '@/utils/usage/localDayKey';
+import { getLocalDayKey, isLocalDayKey } from '@/utils/usage/localDayKey';
 
 /** Refreshes usage when the local calendar day changes while the screen stays open. */
 export const useLocalDayChangeRefresh = (refresh: () => void | Promise<void>): void => {
@@ -32,7 +32,7 @@ export const useLocalDayChangeRefresh = (refresh: () => void | Promise<void>): v
       refreshIfDayChanged();
 
       const subscription = subscribeLocalDayChanged((event) => {
-        if (event.dayKey === dayKeyRef.current) {
+        if (!isLocalDayKey(event.dayKey) || event.dayKey === dayKeyRef.current) {
           return;
         }
 

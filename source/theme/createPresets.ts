@@ -19,7 +19,7 @@ export const createPresets = (colors: ColorPalette): ThemePresets => {
         paddingHorizontal: spacing.xl,
         paddingBottom: spacing.xl,
         gap,
-      } satisfies ViewStyle),
+      }) satisfies ViewStyle,
     rowBetween: {
       flexDirection: 'row',
       alignItems: 'center',

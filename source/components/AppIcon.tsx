@@ -24,6 +24,9 @@ const imageSizeByPreset: Record<AppIconSize, ImageStyle> = {
 
 const getAppNameInitial = (appName: string): string => appName.charAt(0).toUpperCase();
 
+/** Native catalogs only hand back file and content URIs. Anything else stays an initial. */
+const isAllowedAppImageUri = (uri: string): boolean => uri.startsWith('file://') || uri.startsWith('content://');
+
 const areAppIconPropsEqual = (previous: AppIconProps, next: AppIconProps): boolean =>
   previous.appName === next.appName &&
   previous.appImage === next.appImage &&
@@ -35,7 +38,10 @@ const areAppIconPropsEqual = (previous: AppIconProps, next: AppIconProps): boole
 export const AppIcon = memo(({ appName, appImage, size = 'md', boxStyle, imageStyle, fallbackStyle }: AppIconProps) => {
   const { presets } = useTheme();
   const { iconBoxPresets, textPresets } = presets;
-  const imageSource = useMemo(() => (appImage ? { uri: appImage } : null), [appImage]);
+  const imageSource = useMemo(
+    () => (appImage && isAllowedAppImageUri(appImage) ? { uri: appImage } : null),
+    [appImage],
+  );
 
   return (
     <View style={[iconBoxPresets[size], boxStyle]}>

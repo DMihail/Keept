@@ -54,8 +54,7 @@ describe('useTrackedUsageChangeRefresh', () => {
     expect(mockSubscribeTrackedUsageChanged).toHaveBeenCalledTimes(1);
 
     const listener = mockSubscribeTrackedUsageChanged.mock.calls[0]?.[0] as
-      | ((event: { packages: { packageName: string; usageMs: number }[] }) => void)
-      | undefined;
+      ((event: { packages: { packageName: string; usageMs: number }[] }) => void) | undefined;
 
     await act(async () => {
       listener?.({ packages: [{ packageName: 'com.example.app', usageMs: 1_000 }] });
