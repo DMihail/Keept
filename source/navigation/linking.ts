@@ -6,6 +6,14 @@ import type { RootStackParamList } from './types';
 
 const DEEP_LINK_PREFIX = 'keept://';
 
+const decodePathSegment = (value: string): string | null => {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return null;
+  }
+};
+
 type DeepLinkTarget =
   | { screen: 'Dashboard' }
   | { screen: 'TrackedApps' }
@@ -32,9 +40,15 @@ export const matchDeepLinkPath = (path: string | null | undefined): DeepLinkTarg
   const configureMatch = normalizedPath.match(/^configure\/(.+)$/);
 
   if (configureMatch?.[1]) {
+    const appKey = decodePathSegment(configureMatch[1]);
+
+    if (appKey == null) {
+      return null;
+    }
+
     return {
       screen: 'ConfigureLimits',
-      params: { appKey: decodeURIComponent(configureMatch[1]) },
+      params: { appKey },
     };
   }
 
@@ -61,7 +75,7 @@ const rootLinkingConfig: LinkingOptions<RootStackParamList>['config'] = {
     ConfigureLimits: {
       path: 'configure/:appKey',
       parse: {
-        appKey: (value: string) => decodeURIComponent(value),
+        appKey: (value: string) => decodePathSegment(value) ?? value,
       },
       stringify: {
         appKey: (value: string) => encodeURIComponent(value),

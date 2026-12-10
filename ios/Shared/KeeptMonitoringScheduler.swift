@@ -166,6 +166,8 @@ enum KeeptMonitoringScheduler {
   }
 
   private static func reapplyShields(snapshot: IosTrackingSnapshot, selection: FamilyActivitySelection) {
+    var blocked: Set<ApplicationToken> = []
+
     for tokenId in snapshot.trackedAppTokenIds {
       guard
         let limits = snapshot.limitsByTokenId[tokenId],
@@ -176,8 +178,10 @@ enum KeeptMonitoringScheduler {
 
       let usageMinutes = Int(IosDailyUsageStore.usageMs(for: tokenId) / 60_000)
       if usageMinutes >= limits.hardBlockMinutes {
-        IosShieldStore.shield(token: token)
+        blocked.insert(token)
       }
     }
+
+    IosShieldStore.replaceShields(with: blocked)
   }
 }

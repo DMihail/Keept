@@ -24,6 +24,7 @@ import com.focusguard.react.TurboModuleEventDispatchers
 import com.focusguard.usage.LocalDayChangeNotifier
 import com.focusguard.react.ReactNativeMappers
 import com.focusguard.service.FocusGuardMonitorService
+import com.focusguard.storage.MmkvCryptKeyStore
 import com.focusguard.storage.NativeMonitoringSnapshot
 import com.focusguard.storage.NativeSettingsSnapshot
 import com.focusguard.storage.NativeTrackingSnapshot
@@ -172,6 +173,14 @@ class KeeptTurboModule(
   override fun getAppDisplayName(): String = AppInfo.getDisplayName(appContext)
 
   override fun getAppVersion(): String = AppInfo.getVersionName()
+
+  override fun getMmkvEncryptionKey(): String = MmkvCryptKeyStore.getOrCreate(appContext)
+
+  override fun isMmkvEncrypted(): Boolean = MmkvCryptKeyStore.isEncrypted(appContext)
+
+  override fun markMmkvEncrypted() {
+    MmkvCryptKeyStore.markEncrypted(appContext)
+  }
 
   override fun invalidateNativeInstalledAppsCache() {
     installedAppsRepository.invalidateCache()

@@ -93,6 +93,13 @@ export const useThemeTransition = (
         return;
       }
 
+      const step = Math.min(THEME_BLEND_STEPS, Math.round(value * THEME_BLEND_STEPS));
+      const previousStep = previous <= 0 ? -1 : Math.min(THEME_BLEND_STEPS, Math.round(previous * THEME_BLEND_STEPS));
+
+      if (step === previousStep) {
+        return;
+      }
+
       runOnJS(applyBlendedColors)(value);
     },
   );

@@ -53,6 +53,9 @@ export interface Spec extends TurboModule {
   getInstalledApplications(): Promise<InstallApp[]>;
   getAppDisplayName(): string;
   getAppVersion(): string;
+  getMmkvEncryptionKey(): string;
+  isMmkvEncrypted(): boolean;
+  markMmkvEncrypted(): void;
   invalidateNativeInstalledAppsCache(): void;
   invalidateNativeUsageCache(): void;
   syncTrackingConfig(snapshotJson: string): void;

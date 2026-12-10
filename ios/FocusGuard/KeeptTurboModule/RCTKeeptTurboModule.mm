@@ -213,6 +213,21 @@
   return [[NSBundle mainBundle] objectForInfoDictionaryKey:@"CFBundleShortVersionString"] ?: @"";
 }
 
+- (NSString *)getMmkvEncryptionKey
+{
+  return [KeeptMmkvKeychain encryptionKey];
+}
+
+- (BOOL)isMmkvEncrypted
+{
+  return [KeeptMmkvKeychain isEncrypted];
+}
+
+- (void)markMmkvEncrypted
+{
+  [KeeptMmkvKeychain markEncrypted];
+}
+
 - (void)invalidateNativeInstalledAppsCache
 {
   [KeeptScreenTimeBridge invalidateNativeInstalledAppsCache];

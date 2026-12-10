@@ -92,8 +92,8 @@ const whereStored = ({ appDisplayName, language, platform }: LegalBuildContext):
       paragraphs: [
         legalText(
           language,
-          `This information is stored locally on your device using on-device storage (including encrypted-capable local storage used by the app). It is not uploaded to ${appDisplayName} servers as part of the current version of the app.`,
-          `Эта информация хранится локально на устройстве (в том числе в локальном хранилище с поддержкой шифрования). В текущей версии приложения она не загружается на серверы ${appDisplayName}.`,
+          `This information is stored locally on your device in storage encrypted with a device-bound key. It is not uploaded to ${appDisplayName} servers as part of the current version of the app.`,
+          `Эта информация хранится локально на устройстве в хранилище, зашифрованном ключом, привязанным к устройству. В текущей версии приложения она не загружается на серверы ${appDisplayName}.`,
         ),
         legalText(
           language,
@@ -109,8 +109,8 @@ const whereStored = ({ appDisplayName, language, platform }: LegalBuildContext):
     paragraphs: [
       legalText(
         language,
-        `This information is stored locally on your device and, for monitoring extensions, in a shared App Group container (\`group.com.keept.shared\`). It is not uploaded to ${appDisplayName} servers as part of the current version of the app.`,
-        `Эта информация хранится локально на устройстве и, для расширений мониторинга, в общем контейнере App Group (\`group.com.keept.shared\`). В текущей версии приложения она не загружается на серверы ${appDisplayName}.`,
+        `This information is stored locally on your device in storage encrypted with a device-bound key. Monitoring extensions also keep data in a shared App Group container (\`group.com.keept.shared\`). It is not uploaded to ${appDisplayName} servers as part of the current version of the app.`,
+        `Эта информация хранится локально на устройстве в хранилище, зашифрованном ключом, привязанным к устройству. Расширения мониторинга также хранят данные в общем контейнере App Group (\`group.com.keept.shared\`). В текущей версии приложения она не загружается на серверы ${appDisplayName}.`,
       ),
       legalText(
         language,

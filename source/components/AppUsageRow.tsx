@@ -108,7 +108,9 @@ export const AppUsageRow = memo(({ onPress, rowTestID, ...app }: AppUsageRowProp
           <Text style={styles.name} numberOfLines={1}>
             {appName}
           </Text>
-          <Text style={styles.usage}>{formatUsagePair(usedMs, limitMs)}</Text>
+          <Text style={styles.usage} numberOfLines={1}>
+            {formatUsagePair(usedMs, limitMs)}
+          </Text>
         </View>
 
         <Text style={[styles.percent, isOverLimit && styles.percentOver]} numberOfLines={1}>

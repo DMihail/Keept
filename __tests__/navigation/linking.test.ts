@@ -23,6 +23,12 @@ describe('deep link parsing', () => {
     expect(parseDeepLinkUrl('keept://tracked-apps')).toEqual({ screen: 'TrackedApps' });
   });
 
+  it('returns null for a malformed percent-encoding', () => {
+    expect(matchDeepLinkPath('configure/%')).toBeNull();
+    expect(parseDeepLinkUrl('keept://configure/%E0%A4%A')).toBeNull();
+    expect(buildRootNavigationStateFromPath('configure/%')).toBeUndefined();
+  });
+
   it('returns null for unknown paths', () => {
     expect(matchDeepLinkPath('settings')).toBeNull();
     expect(parseDeepLinkUrl('keept://settings')).toBeNull();

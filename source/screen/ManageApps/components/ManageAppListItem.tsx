@@ -50,7 +50,9 @@ export const ManageAppListItem = memo(({ app, isSelected, onToggle }: ManageAppL
         <Text style={styles.appName} numberOfLines={1}>
           {appName}
         </Text>
-        <Text style={styles.appCategory}>{categoryLabel}</Text>
+        <Text style={styles.appCategory} numberOfLines={1}>
+          {categoryLabel}
+        </Text>
       </View>
 
       <View
