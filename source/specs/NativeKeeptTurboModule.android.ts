@@ -65,6 +65,7 @@ export interface Spec extends TurboModule {
   getAppVersion(): string;
   getMmkvEncryptionKey(): string;
   isMmkvEncrypted(): boolean;
+  captureMmkvPlaintextBackup(): void;
   markMmkvEncrypted(): void;
   invalidateNativeInstalledAppsCache(): void;
   invalidateNativeUsageCache(): void;

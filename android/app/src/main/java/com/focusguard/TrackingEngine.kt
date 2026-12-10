@@ -164,10 +164,12 @@ class TrackingEngine(
 
         val previousStable = foregroundStabilizer.stableForeground
         val detectedForeground = detector.getForegroundApp()
+        // A null detection is unknown, not a license to promote another open session.
+        // The detector already keeps the last real foreground for a short gap. Open sessions
+        // still feed split-screen and PiP evaluation below.
         val rawForeground =
             detectedForeground
                 ?: previousStable?.takeIf { packageName -> packageName in openSessions }
-                ?: trackedOpenSessions.firstOrNull()
         val foregroundApp = foregroundStabilizer.resolve(rawForeground)
         val enteredNewForeground = foregroundApp != null && foregroundApp != previousStable
 

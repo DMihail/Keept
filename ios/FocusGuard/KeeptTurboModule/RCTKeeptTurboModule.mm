@@ -223,9 +223,14 @@
   return [KeeptMmkvKeychain isEncrypted];
 }
 
+- (void)captureMmkvPlaintextBackup
+{
+  [KeeptMmkvMigration capturePlaintextBackup];
+}
+
 - (void)markMmkvEncrypted
 {
-  [KeeptMmkvKeychain markEncrypted];
+  [KeeptMmkvMigration commitEncrypted];
 }
 
 - (void)invalidateNativeInstalledAppsCache

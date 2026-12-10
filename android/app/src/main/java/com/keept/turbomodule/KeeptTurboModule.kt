@@ -178,6 +178,10 @@ class KeeptTurboModule(
 
   override fun isMmkvEncrypted(): Boolean = MmkvCryptKeyStore.isEncrypted(appContext)
 
+  override fun captureMmkvPlaintextBackup() {
+    // Android copies the plaintext store in KeeptMmkv.prepare before reKey.
+  }
+
   override fun markMmkvEncrypted() {
     MmkvCryptKeyStore.markEncrypted(appContext)
   }

@@ -27,6 +27,8 @@ export const storage = createMMKV({
 });
 
 if (!alreadyEncrypted) {
+  // Copy the plaintext file first. A crash during recrypt restores it on the next launch.
+  nativeStorage.captureMmkvPlaintextBackup();
   // AES-128, matching Android `reKey(key)` and the 16-byte device key.
   storage.recrypt(encryptionKey);
   nativeStorage.markMmkvEncrypted();

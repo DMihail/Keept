@@ -8,6 +8,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
   ) -> Bool {
     FirebaseApp.configure()
+    KeeptMmkvMigration.prepareForJavaScriptOpen()
     KeeptLocalDayChangeScheduler.registerBackgroundTasks()
     return true
   }

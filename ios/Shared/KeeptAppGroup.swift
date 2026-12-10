@@ -116,3 +116,103 @@ final class KeeptMmkvKeychain: NSObject {
     }
   }
 }
+
+/// Plaintext copy of `Documents/mmkv/keept-storage` taken before JS `recrypt`.
+/// A crash after encryption and before the Keychain flag restores this copy on the next launch.
+enum KeeptMmkvMigration {
+  private static let instanceId = "keept-storage"
+  private static let fileNames = [instanceId, "\(instanceId).crc"]
+
+  static func prepareForJavaScriptOpen() {
+    if KeeptMmkvKeychain.isEncrypted() {
+      deleteBackup()
+      return
+    }
+
+    if backupExists() {
+      restoreBackup()
+    }
+  }
+
+  static func capturePlaintextBackup() {
+    captureBackup()
+  }
+
+  static func commitEncrypted() {
+    KeeptMmkvKeychain.markEncrypted()
+    deleteBackup()
+  }
+
+  private static func liveDirectory() -> URL? {
+    FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first?
+      .appendingPathComponent("mmkv", isDirectory: true)
+  }
+
+  private static func backupDirectory() -> URL? {
+    guard var directory = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?
+      .appendingPathComponent("keept-mmkv-plain-backup", isDirectory: true)
+    else {
+      return nil
+    }
+
+    try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    var values = URLResourceValues()
+    values.isExcludedFromBackup = true
+    try? directory.setResourceValues(values)
+    return directory
+  }
+
+  private static func backupExists() -> Bool {
+    guard let directory = backupDirectory() else {
+      return false
+    }
+
+    return fileNames.contains { name in
+      FileManager.default.fileExists(atPath: directory.appendingPathComponent(name).path)
+    }
+  }
+
+  private static func captureBackup() {
+    guard let live = liveDirectory(), let backup = backupDirectory() else {
+      return
+    }
+
+    for name in fileNames {
+      let source = live.appendingPathComponent(name)
+      let destination = backup.appendingPathComponent(name)
+      guard FileManager.default.fileExists(atPath: source.path) else {
+        try? FileManager.default.removeItem(at: destination)
+        continue
+      }
+
+      try? FileManager.default.removeItem(at: destination)
+      try? FileManager.default.copyItem(at: source, to: destination)
+    }
+  }
+
+  private static func restoreBackup() {
+    guard let live = liveDirectory(), let backup = backupDirectory() else {
+      return
+    }
+
+    try? FileManager.default.createDirectory(at: live, withIntermediateDirectories: true)
+    for name in fileNames {
+      let source = backup.appendingPathComponent(name)
+      guard FileManager.default.fileExists(atPath: source.path) else {
+        continue
+      }
+
+      let destination = live.appendingPathComponent(name)
+      try? FileManager.default.removeItem(at: destination)
+      try? FileManager.default.copyItem(at: source, to: destination)
+    }
+  }
+
+  private static func deleteBackup() {
+    guard let backup = backupDirectory() else {
+      return
+    }
+
+    try? FileManager.default.removeItem(at: backup)
+  }
+}
