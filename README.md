@@ -65,7 +65,7 @@ These three numbers are not the same today. Store releases should treat them as 
 |                                 | Value                     |
 | ------------------------------- | ------------------------- |
 | JavaScript package              | 1.1.2                     |
-| Android store version           | 1.1.4 (build 19)          |
+| Android store version           | 1.1.5 (build 20)          |
 | iPhone store version            | 1.0.0 (build 1)           |
 | Android / iPhone application id | `com.keept`               |
 | In-app support address          | `dzezelomihail@gmail.com` |
