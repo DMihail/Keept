@@ -1,6 +1,6 @@
 /** @format */
 
-import { createNativeEventHub } from './createNativeEventHub';
+import { bindTurboEventHub } from './bindTurboEventHub';
 import { getKeeptTurboModule } from './keeptTurboModuleClient.android';
 import type { Spec } from './NativeKeeptTurboModule.android';
 import type {
@@ -25,31 +25,35 @@ export type {
 
 const getModule = (): Spec => getKeeptTurboModule();
 
-const createModuleEventHub = <T>(register: (module: Spec, listener: (event: T) => void) => void) =>
-  createNativeEventHub<T>((listener) => {
-    try {
-      register(getModule(), listener);
-      return true;
-    } catch {
-      return false;
-    }
-  });
+const getModuleOrNull = (): Spec | null => {
+  try {
+    return getModule();
+  } catch {
+    return null;
+  }
+};
 
-const permissionsChangedHub = createModuleEventHub<PermissionsChangedEvent>((module, listener) => {
+const permissionsChangedHub = bindTurboEventHub<Spec, PermissionsChangedEvent>(getModuleOrNull, (module, listener) => {
   module.onPermissionsChanged(listener);
 });
 
-const localDayChangedHub = createModuleEventHub<LocalDayChangedEvent>((module, listener) => {
+const localDayChangedHub = bindTurboEventHub<Spec, LocalDayChangedEvent>(getModuleOrNull, (module, listener) => {
   module.onLocalDayChanged(listener);
 });
 
-const monitorServiceStateHub = createModuleEventHub<MonitorServiceStateChangedEvent>((module, listener) => {
-  module.onMonitorServiceStateChanged(listener);
-});
+const monitorServiceStateHub = bindTurboEventHub<Spec, MonitorServiceStateChangedEvent>(
+  getModuleOrNull,
+  (module, listener) => {
+    module.onMonitorServiceStateChanged(listener);
+  },
+);
 
-const trackedUsageChangedHub = createModuleEventHub<TrackedUsageChangedEvent>((module, listener) => {
-  module.onTrackedUsageChanged(listener);
-});
+const trackedUsageChangedHub = bindTurboEventHub<Spec, TrackedUsageChangedEvent>(
+  getModuleOrNull,
+  (module, listener) => {
+    module.onTrackedUsageChanged(listener);
+  },
+);
 
 /** Registers Turbo Module event callbacks before React mounts any screen. */
 export const bootstrapKeeptTurboModuleEvents = (): void => {

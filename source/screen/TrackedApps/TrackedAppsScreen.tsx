@@ -66,7 +66,8 @@ export const TrackedAppsScreen = () => {
           {...APP_LIST_FLAT_LIST_PROPS}
         />
         <UsageRefreshIndicator
-          visible={showUsageRefreshIndicator && !isPullRefreshing}
+          visible={showUsageRefreshIndicator}
+          pulling={isPullRefreshing}
           testID={testIds.trackedApps.usageLoader}
         />
       </View>

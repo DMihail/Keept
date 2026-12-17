@@ -103,7 +103,8 @@ export const DashboardScreen = () => {
           ))}
         </ScrollView>
         <UsageRefreshIndicator
-          visible={showUsageRefreshIndicator && !isPullRefreshing}
+          visible={showUsageRefreshIndicator}
+          pulling={isPullRefreshing}
           testID={testIds.dashboard.usageLoader}
         />
       </View>

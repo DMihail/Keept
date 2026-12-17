@@ -4,7 +4,7 @@ import { syncSettingsConfig } from '@/specs';
 
 import { NATIVE_SETTINGS_SNAPSHOT_KEY, NATIVE_SETTINGS_SNAPSHOT_VERSION } from './persistSchema';
 import { settingsStore } from './settingsStore';
-import { createNativeSnapshotSync } from './syncNativeSnapshot';
+import { createNativeSnapshotSync, createSnapshotSubscription } from './syncNativeSnapshot';
 
 export const buildSettingsSnapshot = (): {
   version: number;
@@ -29,25 +29,14 @@ const settingsSnapshotSync = createNativeSnapshotSync({
 export const resetNativeSettingsSnapshotSyncForTests = settingsSnapshotSync.resetForTests;
 export const syncNativeSettingsSnapshot = settingsSnapshotSync.sync;
 
-let unsubscribeSettings: (() => void) | null = null;
-
 /** Subscribes to settings used by native and keeps the flat snapshot in sync. */
-export const startNativeSettingsSnapshotSync = (): (() => void) => {
-  syncNativeSettingsSnapshot();
-
-  if (!unsubscribeSettings) {
-    unsubscribeSettings = settingsStore.subscribe((state, previous) => {
-      if (
-        state.themePreference !== previous.themePreference ||
-        state.notificationsEnabled !== previous.notificationsEnabled
-      ) {
-        syncNativeSettingsSnapshot();
-      }
-    });
-  }
-
-  return () => {
-    unsubscribeSettings?.();
-    unsubscribeSettings = null;
-  };
-};
+export const startNativeSettingsSnapshotSync = createSnapshotSubscription(syncNativeSettingsSnapshot, () => [
+  settingsStore.subscribe((state, previous) => {
+    if (
+      state.themePreference !== previous.themePreference ||
+      state.notificationsEnabled !== previous.notificationsEnabled
+    ) {
+      syncNativeSettingsSnapshot();
+    }
+  }),
+]);
