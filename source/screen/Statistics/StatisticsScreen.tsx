@@ -70,7 +70,8 @@ export const StatisticsScreen = () => {
         </ScrollView>
 
         <UsageRefreshIndicator
-          visible={showUsageRefreshIndicator && !isPullRefreshing}
+          visible={showUsageRefreshIndicator}
+          pulling={isPullRefreshing}
           testID={testIds.statistics.usageLoader}
         />
       </View>

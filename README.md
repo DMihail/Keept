@@ -381,6 +381,12 @@ on Statistics, large Manage Apps lists) until the user opens them.
 Deep links (`source/navigation/linking.ts`): `keept://dashboard`, `keept://tracked-apps`, `keept://configure/:appKey`.
 Cold-start targets stack `Dashboard` underneath so back navigation returns to the hub.
 
+Android predictive back is on (`enableOnBackInvokedCallback=true`). From API 33 the system does not call
+`Activity.onBackPressed`, and React Native's own callback turns itself off before JavaScript can pop the stack, which
+closes the app. `MainActivity` registers `stackBackCallback` (API 33+) that stays enabled, forwards the press to the
+navigation stack, and is disabled only when JavaScript asks to leave the app. Back on Dashboard still exits. Do not
+remove that callback or set the manifest flag to `false`.
+
 `RootNavigationGate` wires splash, catalog prefetch, permission guard, monitoring restore, usage history sync
 (`GlobalUsageHistorySync`), and native snapshot sync. `CoreStoresHydrationProvider` shares one MMKV hydration
 subscription set across dashboard-related hooks.
@@ -518,7 +524,9 @@ Run on a physical Android 14+ device (and one Android 15+ if available) before s
 4. Notification permission prompt: settings toggle stays ON while system dialog is open; revoke/grant syncs UI.
 5. Light/dark theme switch: status/nav bar icon contrast + `windowBackground` under transparent system bars
    (edge-to-edge).
-6. iOS: Screen Time auth, shield, midnight rollover; Crashlytics dSYM upload script does not fail the build.
+6. System back from Settings, Manage Apps, or a deep link returns to the previous screen (Dashboard for a cold-start
+   link). Back on Dashboard leaves the app. Repeat after sending the app to the background and opening it again.
+7. iOS: Screen Time auth, shield, midnight rollover; Crashlytics dSYM upload script does not fail the build.
 
 ## Follow-ups (intentional tech debt)
 
@@ -534,8 +542,8 @@ Run on a physical Android 14+ device (and one Android 15+ if available) before s
 | Instrumented `androidTest` suite                          | Unit + Robolectric cover native stores; full device instrumentation still optional.                                                                                |
 
 Native flat snapshots keep an in-process memory cache (skip MMKV `decodeString` on the FGS poll path); updates must go
-through Turbo `sync*`; write populates cache. Predictive back is on (`enableOnBackInvokedCallback=true`) — re-verify nav
-/ RN Screens on device.
+through Turbo `sync*`; write populates cache. Android system back is handled by `MainActivity.stackBackCallback` (see
+Navigation).
 
 Expected FGS `background_start_blocked` (API 34+) is breadcrumb-only in Crashlytics — not recorded as non-fatals from
 `MonitorServiceHelper` / JS `monitoringStore` restore & toggle.
@@ -557,3 +565,5 @@ Expected FGS `background_start_blocked` (API 34+) is breadcrumb-only in Crashlyt
   start/foreground). Keep `KeeptMonitoringScheduler` out of the KeeptMonitor extension target.
 - Android edge-to-edge: keep system bar colors transparent; use `SystemBarAppearance` + JS `SafeArea` / `SystemChrome`
   (barStyle only).
+- Android back: keep `enableOnBackInvokedCallback=true` and `MainActivity.stackBackCallback`. Do not rely on
+  `Activity.onBackPressed` or React Native's callback alone.

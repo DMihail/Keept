@@ -4,7 +4,7 @@ import { syncMonitoringState } from '@/specs';
 
 import { monitoringStore } from './monitoringStore';
 import { NATIVE_MONITORING_SNAPSHOT_KEY, NATIVE_MONITORING_SNAPSHOT_VERSION } from './persistSchema';
-import { createNativeSnapshotSync } from './syncNativeSnapshot';
+import { createNativeSnapshotSync, createSnapshotSubscription } from './syncNativeSnapshot';
 
 const monitoringSnapshotSync = createNativeSnapshotSync({
   build: () => buildMonitoringSnapshot(),
@@ -25,22 +25,11 @@ export const buildMonitoringSnapshot = (): {
 
 export const syncNativeMonitoringSnapshot = monitoringSnapshotSync.sync;
 
-let unsubscribeMonitoring: (() => void) | null = null;
-
 /** Subscribes to focus-mode changes and keeps the native monitoring snapshot in sync. */
-export const startNativeMonitoringSnapshotSync = (): (() => void) => {
-  syncNativeMonitoringSnapshot();
-
-  if (!unsubscribeMonitoring) {
-    unsubscribeMonitoring = monitoringStore.subscribe((state, previous) => {
-      if (state.isMonitoring !== previous.isMonitoring) {
-        syncNativeMonitoringSnapshot();
-      }
-    });
-  }
-
-  return () => {
-    unsubscribeMonitoring?.();
-    unsubscribeMonitoring = null;
-  };
-};
+export const startNativeMonitoringSnapshotSync = createSnapshotSubscription(syncNativeMonitoringSnapshot, () => [
+  monitoringStore.subscribe((state, previous) => {
+    if (state.isMonitoring !== previous.isMonitoring) {
+      syncNativeMonitoringSnapshot();
+    }
+  }),
+]);

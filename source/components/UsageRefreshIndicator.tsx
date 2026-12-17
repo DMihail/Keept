@@ -11,6 +11,8 @@ import type { Theme } from '@/theme/types';
 
 type UsageRefreshIndicatorProps = {
   visible: boolean;
+  /** Hides the overlay while a pull-to-refresh spinner is already showing. */
+  pulling?: boolean;
   testID?: string;
 };
 
@@ -27,13 +29,14 @@ const createUsageRefreshIndicatorStyles = ({ colors }: Theme) =>
 
 const useUsageRefreshIndicatorStyles = createStylesHook(createUsageRefreshIndicatorStyles);
 
-export const UsageRefreshIndicator = memo(({ visible, testID }: UsageRefreshIndicatorProps) => {
+export const UsageRefreshIndicator = memo(({ visible, pulling = false, testID }: UsageRefreshIndicatorProps) => {
   const styles = useUsageRefreshIndicatorStyles();
   const { colors } = useTheme();
   const { t } = useTranslation();
+  const show = visible && !pulling;
 
   return (
-    <Activity mode={visible ? 'visible' : 'hidden'}>
+    <Activity mode={show ? 'visible' : 'hidden'}>
       <View style={styles.overlay} pointerEvents="none">
         <ActivityIndicator
           size="large"

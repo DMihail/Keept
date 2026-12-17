@@ -10,40 +10,23 @@ internal object NativeTrackingSnapshot {
         val limitsJson: JSONObject?,
     )
 
-    /** When true, [cachedSnapshot] is authoritative until [invalidateCache] / [write]. */
-    private var memoryCacheLoaded = false
-    private var cachedSnapshot: Snapshot? = null
+    private val cache =
+        JsonSnapshotCache(PersistSchema.NATIVE_TRACKING_SNAPSHOT_KEY, ::parse)
 
-    fun read(): Snapshot? {
-        if (memoryCacheLoaded) {
-            return cachedSnapshot
-        }
-
-        val raw = KeeptStorage.mmkv.decodeString(PersistSchema.NATIVE_TRACKING_SNAPSHOT_KEY)
-        val snapshot = raw?.let { parse(it) }
-        memoryCacheLoaded = true
-        cachedSnapshot = snapshot
-        return snapshot
-    }
+    fun read(): Snapshot? = cache.read()
 
     fun write(snapshotJson: String) {
-        KeeptStorage.mmkv.encode(PersistSchema.NATIVE_TRACKING_SNAPSHOT_KEY, snapshotJson)
-        memoryCacheLoaded = true
-        cachedSnapshot = parse(snapshotJson)
+        cache.write(snapshotJson)
     }
 
     fun invalidateCache() {
-        memoryCacheLoaded = false
-        cachedSnapshot = null
+        cache.invalidate()
     }
 
-    private fun parse(raw: String): Snapshot? {
-        return try {
-            val root = JSONObject(raw)
-            val version = root.optInt("version", 0)
-
-            if (version > PersistSchema.NATIVE_TRACKING_SNAPSHOT_VERSION) {
-                return null
+    private fun parse(raw: String): Snapshot? =
+        parseSnapshotJson(raw) { root ->
+            if (!root.isWithinSnapshotVersion(PersistSchema.NATIVE_TRACKING_SNAPSHOT_VERSION)) {
+                return@parseSnapshotJson null
             }
 
             val trackedApps =
@@ -52,11 +35,7 @@ internal object NativeTrackingSnapshot {
                         apps.optString(index).takeIf { it.isNotEmpty() }
                     }
                 } ?: emptyList()
-            val limitsJson = root.optJSONObject("limitsByAppKey")
 
-            Snapshot(trackedApps = trackedApps, limitsJson = limitsJson)
-        } catch (_: Exception) {
-            null
+            Snapshot(trackedApps = trackedApps, limitsJson = root.optJSONObject("limitsByAppKey"))
         }
-    }
 }

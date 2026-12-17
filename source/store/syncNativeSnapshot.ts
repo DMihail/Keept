@@ -48,3 +48,29 @@ export const createNativeSnapshotSync = ({
 
   return { sync, resetForTests };
 };
+
+/**
+ * Syncs once on start and subscribes only for the first caller.
+ * A later start while the subscription is live does not add another listener.
+ */
+export const createSnapshotSubscription = (
+  sync: () => void,
+  subscribe: () => Array<() => void>,
+): (() => () => void) => {
+  let unsubscribeAll: Array<() => void> | null = null;
+
+  return () => {
+    sync();
+
+    if (!unsubscribeAll) {
+      unsubscribeAll = subscribe();
+    }
+
+    return () => {
+      unsubscribeAll?.forEach((unsubscribe) => {
+        unsubscribe();
+      });
+      unsubscribeAll = null;
+    };
+  };
+};

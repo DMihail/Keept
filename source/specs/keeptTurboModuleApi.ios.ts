@@ -1,4 +1,4 @@
-import { createNativeEventHub } from './createNativeEventHub';
+import { bindTurboEventHub } from './bindTurboEventHub';
 import { getKeeptTurboModule } from './keeptTurboModuleClient.ios';
 import type { Spec } from './NativeKeeptTurboModule.ios';
 import type {
@@ -28,42 +28,23 @@ const MONITOR_NOT_STARTED: MonitorServiceStartResult = {
   reason: 'screen_time_unauthorized',
 };
 
-const createModuleEventHub = <T>(register: (module: Spec, listener: (event: T) => void) => boolean) =>
-  createNativeEventHub<T>((listener) => {
-    const module = getModule();
-    return module != null && register(module, listener);
-  });
-
-const permissionsChangedHub = createModuleEventHub<PermissionsChangedEvent>((module, listener) => {
-  if (!module.onPermissionsChanged) {
-    return false;
-  }
+const permissionsChangedHub = bindTurboEventHub<Spec, PermissionsChangedEvent>(getModule, (module, listener) => {
   module.onPermissionsChanged(listener);
-  return true;
 });
 
-const localDayChangedHub = createModuleEventHub<LocalDayChangedEvent>((module, listener) => {
-  if (!module.onLocalDayChanged) {
-    return false;
-  }
+const localDayChangedHub = bindTurboEventHub<Spec, LocalDayChangedEvent>(getModule, (module, listener) => {
   module.onLocalDayChanged(listener);
-  return true;
 });
 
-const monitorServiceStateHub = createModuleEventHub<MonitorServiceStateChangedEvent>((module, listener) => {
-  if (!module.onMonitorServiceStateChanged) {
-    return false;
-  }
-  module.onMonitorServiceStateChanged(listener);
-  return true;
-});
+const monitorServiceStateHub = bindTurboEventHub<Spec, MonitorServiceStateChangedEvent>(
+  getModule,
+  (module, listener) => {
+    module.onMonitorServiceStateChanged(listener);
+  },
+);
 
-const trackedUsageChangedHub = createModuleEventHub<TrackedUsageChangedEvent>((module, listener) => {
-  if (!module.onTrackedUsageChanged) {
-    return false;
-  }
+const trackedUsageChangedHub = bindTurboEventHub<Spec, TrackedUsageChangedEvent>(getModule, (module, listener) => {
   module.onTrackedUsageChanged(listener);
-  return true;
 });
 
 export const bootstrapKeeptTurboModuleEvents = (): void => {

@@ -16,59 +16,34 @@ internal object NativeSettingsSnapshot {
         val notificationsEnabled: Boolean,
     )
 
-    private var memoryCacheLoaded = false
-    private var cachedSnapshot: Snapshot? = null
+    private val cache =
+        JsonSnapshotCache(PersistSchema.NATIVE_SETTINGS_SNAPSHOT_KEY, ::parse)
 
-    fun read(): Snapshot? {
-        if (memoryCacheLoaded) {
-            return cachedSnapshot
+    fun read(): Snapshot? =
+        cache.read {
+            val migrated = migrateFromLegacyZustand() ?: return@read null
+            buildJson(migrated.themePreference, migrated.notificationsEnabled)
         }
-
-        val raw = KeeptStorage.mmkv.decodeString(PersistSchema.NATIVE_SETTINGS_SNAPSHOT_KEY)
-        if (raw != null) {
-            val snapshot = parse(raw)
-            memoryCacheLoaded = true
-            cachedSnapshot = snapshot
-            return snapshot
-        }
-
-        val migrated = migrateFromLegacyZustand()
-        if (migrated != null) {
-            write(buildJson(migrated.themePreference, migrated.notificationsEnabled))
-            return migrated
-        }
-
-        memoryCacheLoaded = true
-        cachedSnapshot = null
-        return null
-    }
 
     fun write(snapshotJson: String) {
-        KeeptStorage.mmkv.encode(PersistSchema.NATIVE_SETTINGS_SNAPSHOT_KEY, snapshotJson)
-        memoryCacheLoaded = true
-        cachedSnapshot = parse(snapshotJson)
+        cache.write(snapshotJson)
     }
 
     fun invalidateCache() {
-        memoryCacheLoaded = false
-        cachedSnapshot = null
+        cache.invalidate()
     }
 
-    private fun parse(raw: String): Snapshot? {
-        return try {
-            val root = JSONObject(raw)
-            val version = root.optInt("version", 0)
-            if (version > PersistSchema.NATIVE_SETTINGS_SNAPSHOT_VERSION) {
-                return null
+    private fun parse(raw: String): Snapshot? =
+        parseSnapshotJson(raw) { root ->
+            if (!root.isWithinSnapshotVersion(PersistSchema.NATIVE_SETTINGS_SNAPSHOT_VERSION)) {
+                return@parseSnapshotJson null
             }
+
             Snapshot(
                 themePreference = root.optString("themePreference", "system"),
                 notificationsEnabled = root.optBoolean("notificationsEnabled", true),
             )
-        } catch (_: Exception) {
-            null
         }
-    }
 
     private fun migrateFromLegacyZustand(): Snapshot? {
         val raw =
