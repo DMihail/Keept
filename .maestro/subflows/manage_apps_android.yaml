@@ -1,0 +1,89 @@
+appId: com.keept
+---
+- extendedWaitUntil:
+    notVisible:
+      id: manage-apps-loader
+    timeout: 20000
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: manage-apps-category-filters
+    timeout: 20000
+- tapOn:
+    id: manage-apps-search-input
+- inputText: zzzznomatch
+- extendedWaitUntil:
+    visible:
+      id: manage-apps-empty
+    timeout: 10000
+- eraseText: 11
+- hideKeyboard
+- tapOn:
+    id: manage-apps-category-all
+- extendedWaitUntil:
+    visible:
+      id: 'manage-apps-row-.*'
+    timeout: 15000
+- tapOn:
+    id: 'manage-apps-row-.*'
+    index: 0
+- tapOn:
+    id: 'manage-apps-row-.*'
+    index: 1
+- tapOn:
+    id: 'manage-apps-row-.*'
+    index: 2
+- tapOn:
+    id: 'manage-apps-row-.*'
+    index: 3
+- tapOn:
+    id: 'manage-apps-row-.*'
+    index: 4
+- extendedWaitUntil:
+    visible:
+      id: manage-apps-selected-section
+    timeout: 10000
+- tapOn:
+    id: 'manage-apps-selected-chip-press-.*'
+- extendedWaitUntil:
+    visible:
+      id: configure-limits-screen
+    timeout: 10000
+- assertVisible:
+    id: configure-limits-header
+- scrollUntilVisible:
+    element:
+      id: configure-limits-warning-card
+    direction: DOWN
+    timeout: 10000
+    visibilityPercentage: 40
+- tapOn:
+    id: configure-limits-warning-increase
+- scrollUntilVisible:
+    element:
+      id: configure-limits-hard-block-card
+    direction: DOWN
+    timeout: 10000
+    visibilityPercentage: 40
+- tapOn:
+    id: configure-limits-hard-block-increase
+- scrollUntilVisible:
+    element:
+      id: configure-limits-strict-mode-toggle
+    direction: DOWN
+    timeout: 10000
+    visibilityPercentage: 40
+- tapOn:
+    id: configure-limits-strict-mode-toggle
+- scrollUntilVisible:
+    element:
+      id: configure-limits-save-button
+    direction: DOWN
+    timeout: 10000
+    visibilityPercentage: 50
+- tapOn:
+    id: configure-limits-save-button
+- extendedWaitUntil:
+    visible:
+      id: manage-apps-screen
+    timeout: 10000

@@ -46,6 +46,13 @@ pnpm-debug.log*
 coverage/
 junit.xml
 test-results/
+
+# Maestro E2E artifacts
+.maestro/screenshots/
+.maestro/reports/
+.maestro/test-results/
+.maestro/test_output/
+
 # --- IDE (never commit machine-local IDE state) ---
 .idea/
 **/.idea/

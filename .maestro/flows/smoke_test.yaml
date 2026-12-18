@@ -1,0 +1,24 @@
+appId: com.keept
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: onboarding-screen
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      id: onboarding-step-focus
+    timeout: 10000
+- assertVisible:
+    text: 'See where your time goes|Куда уходит время'
+- assertVisible:
+    id: onboarding-continue-button
+- tapOn:
+    id: onboarding-continue-button
+- extendedWaitUntil:
+    visible:
+      id: onboarding-step-limits
+    timeout: 10000
+- assertVisible:
+    text: 'Set daily limits|Дневные лимиты'

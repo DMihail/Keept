@@ -7,6 +7,7 @@
     "ios": "react-native run-ios",
     "check": "eslint . --max-warnings 0 && prettier --check . && tsc --noEmit && jest --watchman=false --ci",
     "test": "jest",
+    "test:e2e": "maestro test .maestro",
     "android:release:check": "test -f android/keystore.properties && npm run check",
     "start": "react-native start",
     "prepare": "husky"

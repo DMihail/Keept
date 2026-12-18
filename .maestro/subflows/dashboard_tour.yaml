@@ -1,0 +1,82 @@
+appId: com.keept
+---
+- assertVisible:
+    id: dashboard-header
+- assertVisible:
+    id: dashboard-greeting
+- assertVisible:
+    id: dashboard-settings-button
+- assertVisible:
+    id: dashboard-focus-overview
+- scrollUntilVisible:
+    element:
+      id: dashboard-daily-stats
+    direction: DOWN
+    timeout: 10000
+    visibilityPercentage: 50
+- assertVisible:
+    id: dashboard-daily-stats
+- scrollUntilVisible:
+    element:
+      id: dashboard-distracting-apps-section
+    direction: DOWN
+    timeout: 10000
+    visibilityPercentage: 50
+- assertVisible:
+    id: dashboard-apps-list
+- assertVisible:
+    id: dashboard-apps-empty
+- scrollUntilVisible:
+    element:
+      id: dashboard-quick-actions
+    direction: DOWN
+    timeout: 10000
+    visibilityPercentage: 50
+- assertVisible:
+    id: dashboard-focus-mode-button
+- assertVisible:
+    id: dashboard-manage-apps-button
+- runFlow: statistics.yaml
+- runFlow: manage_apps.yaml
+- scrollUntilVisible:
+    element:
+      id: dashboard-focus-overview
+    direction: UP
+    timeout: 10000
+    visibilityPercentage: 50
+- runFlow: statistics.yaml
+- scrollUntilVisible:
+    element:
+      id: dashboard-focus-mode-button
+    direction: DOWN
+    timeout: 10000
+    visibilityPercentage: 50
+- tapOn:
+    id: dashboard-focus-mode-button
+- tapOn:
+    id: dashboard-focus-mode-button
+- scrollUntilVisible:
+    element:
+      id: dashboard-view-all-apps-button
+    direction: DOWN
+    timeout: 10000
+    visibilityPercentage: 50
+- tapOn:
+    id: dashboard-view-all-apps-button
+- extendedWaitUntil:
+    visible:
+      id: tracked-apps-screen
+    timeout: 10000
+- assertVisible:
+    id: tracked-apps-header
+- assertVisible:
+    id: tracked-apps-list
+- assertVisible:
+    id: tracked-apps-count
+- tapOn:
+    id: tracked-apps-back-button
+- extendedWaitUntil:
+    visible:
+      id: dashboard-screen
+    timeout: 10000
+- runFlow: settings.yaml

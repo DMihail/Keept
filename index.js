@@ -3,6 +3,7 @@
  */
 
 require('@/setup/reanimatedLogger');
+require('@/setup/suppressLogBoxForE2E');
 require('react-native-gesture-handler');
 
 const { AppRegistry, Platform } = require('react-native');

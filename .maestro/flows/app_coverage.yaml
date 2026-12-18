@@ -1,0 +1,47 @@
+appId: com.keept
+---
+# Visits every stack screen and exercises in-app controls.
+# Grant buttons and the notifications switch open system Settings, so this flow
+# checks that those controls are on screen and does not tap them.
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: onboarding-screen
+    timeout: 20000
+- assertVisible:
+    id: onboarding-walkthrough-pager
+- assertVisible:
+    id: onboarding-step-focus
+- assertVisible:
+    id: onboarding-step-indicator
+- tapOn:
+    id: onboarding-continue-button
+- extendedWaitUntil:
+    visible:
+      id: onboarding-step-limits
+    timeout: 10000
+- tapOn:
+    id: onboarding-continue-button
+- extendedWaitUntil:
+    visible:
+      id: onboarding-step-habits
+    timeout: 10000
+- assertVisible:
+    text: 'Get started|Начать'
+- tapOn:
+    id: onboarding-continue-button
+- extendedWaitUntil:
+    visible:
+      id: '^(enable-permissions-screen|dashboard-screen)$'
+    timeout: 15000
+- runFlow:
+    when:
+      visible:
+        id: enable-permissions-screen
+    file: ../subflows/permissions_screen.yaml
+- runFlow:
+    when:
+      visible:
+        id: dashboard-screen
+    file: ../subflows/dashboard_tour.yaml
