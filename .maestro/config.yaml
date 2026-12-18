@@ -1,0 +1,5 @@
+# Workspace discovery for `maestro test .maestro`.
+# Globs are relative to this directory.
+flows:
+  - flows/*
+  - android-smoke.yaml

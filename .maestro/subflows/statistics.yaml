@@ -1,0 +1,62 @@
+appId: com.keept
+---
+- scrollUntilVisible:
+    element:
+      id: dashboard-focus-overview
+    direction: UP
+    timeout: 10000
+    visibilityPercentage: 50
+- tapOn:
+    id: dashboard-focus-overview
+- extendedWaitUntil:
+    visible:
+      id: statistics-screen
+    timeout: 10000
+- assertVisible:
+    id: statistics-header
+- assertVisible:
+    id: statistics-period-toggle
+- tapOn:
+    id: statistics-period-month
+- tapOn:
+    id: statistics-period-week
+- runFlow:
+    when:
+      visible:
+        id: statistics-summary-cards
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: statistics-usage-chart
+          direction: DOWN
+          timeout: 10000
+          visibilityPercentage: 40
+      - assertVisible:
+          id: statistics-focus-trend-chart
+      - scrollUntilVisible:
+          element:
+            id: statistics-top-apps
+          direction: DOWN
+          timeout: 10000
+          visibilityPercentage: 40
+      - assertVisible:
+          id: statistics-top-apps
+- runFlow:
+    when:
+      visible:
+        text: 'Select apps to see usage statistics|Выберите приложения, чтобы увидеть статистику'
+    commands:
+      - assertVisible:
+          text: 'Select apps to see usage statistics|Выберите приложения, чтобы увидеть статистику'
+- scrollUntilVisible:
+    element:
+      id: statistics-back-button
+    direction: UP
+    timeout: 10000
+    visibilityPercentage: 50
+- tapOn:
+    id: statistics-back-button
+- extendedWaitUntil:
+    visible:
+      id: dashboard-screen
+    timeout: 10000

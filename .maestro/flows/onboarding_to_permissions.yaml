@@ -1,0 +1,44 @@
+appId: com.keept
+---
+# Skip completes onboarding. The root navigator then opens Enable Permissions or
+# Dashboard, depending on whether required OS permissions are already granted.
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: onboarding-screen
+    timeout: 20000
+- assertVisible:
+    id: onboarding-skip-button
+- tapOn:
+    id: onboarding-skip-button
+- extendedWaitUntil:
+    visible:
+      id: '^(enable-permissions-screen|dashboard-screen)$'
+    timeout: 15000
+- runFlow:
+    when:
+      visible:
+        id: enable-permissions-screen
+    commands:
+      - assertVisible:
+          id: enable-permissions-header
+      - assertVisible:
+          id: permission-card-usage-access
+      - assertVisible:
+          text: 'Permissions|Разрешения'
+- runFlow:
+    when:
+      visible:
+        id: dashboard-screen
+    commands:
+      - assertVisible:
+          id: dashboard-header
+      - tapOn:
+          id: dashboard-settings-button
+      - extendedWaitUntil:
+          visible:
+            id: settings-screen
+          timeout: 10000
+      - assertVisible:
+          id: settings-header

@@ -1,0 +1,20 @@
+appId: com.keept
+---
+- assertVisible:
+    id: enable-permissions-header
+- assertVisible:
+    id: enable-permissions-cards
+- assertVisible:
+    id: enable-permissions-privacy-notice
+- assertVisible:
+    id: permission-card-usage-access
+- assertVisible:
+    id: permission-card-notifications
+- assertVisible:
+    id: permission-card-display-over-apps
+    optional: true
+- assertVisible:
+    id: permission-card-battery-optimization
+    optional: true
+- assertVisible:
+    id: enable-permissions-continue-button

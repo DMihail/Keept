@@ -1,0 +1,88 @@
+appId: com.keept
+---
+- tapOn:
+    id: dashboard-settings-button
+- extendedWaitUntil:
+    visible:
+      id: settings-screen
+    timeout: 10000
+- assertVisible:
+    id: settings-header
+- assertVisible:
+    id: settings-preferences-section
+- assertVisible:
+    id: settings-dark-mode-row
+- tapOn:
+    id: settings-dark-mode-toggle
+- tapOn:
+    id: settings-dark-mode-toggle
+- assertVisible:
+    id: settings-notifications-row
+- assertVisible:
+    id: settings-notifications-toggle
+- tapOn:
+    id: settings-link-row-language
+- tapOn:
+    text: 'System|Системный'
+- scrollUntilVisible:
+    element:
+      id: settings-privacy-section
+    direction: DOWN
+    timeout: 10000
+    visibilityPercentage: 50
+- assertVisible:
+    id: settings-privacy-banner
+- tapOn:
+    id: settings-link-row-dataPrivacy
+- extendedWaitUntil:
+    visible:
+      id: data-privacy-screen
+    timeout: 10000
+- assertVisible:
+    id: data-privacy-header
+- assertVisible:
+    id: data-privacy-scroll
+- tapOn:
+    id: data-privacy-back-button
+- extendedWaitUntil:
+    visible:
+      id: settings-screen
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: settings-terms-button
+    direction: DOWN
+    timeout: 10000
+    visibilityPercentage: 50
+- assertVisible:
+    id: settings-footer
+- assertVisible:
+    id: settings-version
+- tapOn:
+    id: settings-terms-button
+- extendedWaitUntil:
+    visible:
+      id: terms-privacy-screen
+    timeout: 10000
+- assertVisible:
+    id: terms-privacy-header
+- assertVisible:
+    id: terms-privacy-scroll
+- tapOn:
+    id: terms-privacy-back-button
+- extendedWaitUntil:
+    visible:
+      id: settings-screen
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: settings-back-button
+    direction: UP
+    timeout: 10000
+    visibilityPercentage: 50
+- tapOn:
+    id: settings-back-button
+- extendedWaitUntil:
+    visible:
+      id: dashboard-screen
+    timeout: 10000

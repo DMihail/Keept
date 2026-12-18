@@ -1,0 +1,36 @@
+appId: com.keept
+---
+- scrollUntilVisible:
+    element:
+      id: dashboard-manage-apps-button
+    direction: DOWN
+    timeout: 10000
+    visibilityPercentage: 50
+- tapOn:
+    id: dashboard-manage-apps-button
+- extendedWaitUntil:
+    visible:
+      id: manage-apps-screen
+    timeout: 15000
+- assertVisible:
+    id: manage-apps-header
+- assertVisible:
+    id: manage-apps-selected-count
+- runFlow:
+    when:
+      visible:
+        id: manage-apps-ios-pick-apps-button
+    commands:
+      - assertVisible:
+          id: manage-apps-ios-pick-apps-button
+- runFlow:
+    when:
+      visible:
+        id: manage-apps-search-input
+    file: manage_apps_android.yaml
+- tapOn:
+    id: manage-apps-back-button
+- extendedWaitUntil:
+    visible:
+      id: dashboard-screen
+    timeout: 10000

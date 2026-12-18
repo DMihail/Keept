@@ -32,6 +32,8 @@ const areVisibleAppRowsEqual = (previous: DashboardAppRow[], next: DashboardAppR
       !left ||
       !right ||
       getManageAppKey(left) !== getManageAppKey(right) ||
+      left.appName !== right.appName ||
+      left.appImage !== right.appImage ||
       left.usedMs !== right.usedMs ||
       left.limitMs !== right.limitMs ||
       left.percentUsed !== right.percentUsed ||

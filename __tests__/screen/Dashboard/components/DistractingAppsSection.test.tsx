@@ -1,10 +1,12 @@
 /** @format */
 
+import { Image } from 'react-native';
+
 import { createDashboardAppRow, mockDashboardAppRows } from '@/testing/fixtures/dashboard';
 import { mockManageApps } from '@/testing/fixtures/manageApps';
 import { testIds } from '@/testing/testIds';
 
-import { cleanupTestTrees, renderTestTree, runTestAct } from '../../../helpers/testRenderer';
+import { cleanupTestTrees, renderTestTree, runTestAct, updateTestTree } from '../../../helpers/testRenderer';
 
 import { DistractingAppsSection } from '@/screen/Dashboard/components/DistractingAppsSection';
 
@@ -70,6 +72,24 @@ describe('DistractingAppsSection', () => {
     });
 
     expect(mockViewAll).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows an app icon as soon as its image uri arrives', () => {
+    const row = createDashboardAppRow({ ...mockManageApps[0], appImage: '' }, 15 * 60_000);
+    const tree = renderSection([row]);
+
+    expect(tree.root.findAllByType(Image)).toHaveLength(0);
+
+    updateTestTree(
+      tree,
+      <DistractingAppsSection
+        appRows={[{ ...row, appImage: 'file://camera.png' }]}
+        onConfigureLimits={mockConfigureLimits}
+        onViewAllPress={mockViewAll}
+      />,
+    );
+
+    expect(tree.root.findByType(Image).props.source).toEqual({ uri: 'file://camera.png' });
   });
 
   it('hides View All when four or fewer apps are tracked', () => {

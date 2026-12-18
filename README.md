@@ -463,6 +463,7 @@ Contract source of truth: `source/store/persistSchema.ts` ↔ `android/.../Persi
 | `npm run android` / `npm run ios` | Run on device / simulator                |
 | `npm run check`                   | CI gate: lint, format, types, tests      |
 | `npm test`                        | Jest                                     |
+| `npm run test:e2e`                | Maestro UI flows; needs a debug build    |
 | `npm run android:release:check`   | Requires `keystore.properties` + `check` |
 
 Release artifacts (from `android/`): `./gradlew bundleRelease` (AAB), `./gradlew assembleRelease` (APK).
@@ -476,7 +477,8 @@ only (full gate is in CI).
 npm test              # local (34 suites)
 npm run check         # lint + format + types + Jest (CI gate)
 cd android && ./gradlew assembleDebug :app:testDebugUnitTest   # app Kotlin unit tests only
-maestro test .maestro/android-smoke.yaml    # optional device smoke (not in CI)
+npm run test:e2e      # Maestro UI flows (debug build on a booted device; not in CI)
+maestro test .maestro/android-smoke.yaml    # optional single smoke (not in CI)
 ```
 
 **`__tests__/` layout** mirrors `source/`: `domain/`, `store/`, `hooks/`, `navigation/`, `specs/`, `screen/`, plus
