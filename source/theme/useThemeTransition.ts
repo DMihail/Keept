@@ -3,14 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import type { ColorSchemeName } from 'react-native';
-import {
-  Easing,
-  runOnJS,
-  useAnimatedReaction,
-  useReducedMotion,
-  useSharedValue,
-  withTiming,
-} from 'react-native-reanimated';
+import { Easing, useAnimatedReaction, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 
 import type { ThemeShell } from '@/hooks/useTheme';
 import { suppressLayoutAnimation } from '@/utils/layoutAnimation';
@@ -89,7 +83,7 @@ export const useThemeTransition = (
       }
 
       if (value >= 1) {
-        runOnJS(finishTransition)();
+        scheduleOnRN(finishTransition);
         return;
       }
 
@@ -100,7 +94,7 @@ export const useThemeTransition = (
         return;
       }
 
-      runOnJS(applyBlendedColors)(value);
+      scheduleOnRN(applyBlendedColors, value);
     },
   );
 

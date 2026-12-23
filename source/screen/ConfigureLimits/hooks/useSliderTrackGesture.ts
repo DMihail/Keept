@@ -4,7 +4,8 @@ import { type ComponentRef, useCallback, useEffect, useMemo, useRef } from 'reac
 
 import type { LayoutChangeEvent, View } from 'react-native';
 import { Gesture } from 'react-native-gesture-handler';
-import { runOnJS, useSharedValue } from 'react-native-reanimated';
+import { useSharedValue } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 
 import { sliderValueFromPosition } from '../utils/sliderValueFromPosition';
 
@@ -96,7 +97,7 @@ export const useSliderTrackGesture = ({
 
           if (next !== committedSv.value) {
             committedSv.value = next;
-            runOnJS(commitMinutes)(next);
+            scheduleOnRN(commitMinutes, next);
           }
         })
         .onUpdate((event) => {
@@ -113,7 +114,7 @@ export const useSliderTrackGesture = ({
 
           if (next !== committedSv.value) {
             committedSv.value = next;
-            runOnJS(commitMinutes)(next);
+            scheduleOnRN(commitMinutes, next);
           }
         }),
     [commitMinutes, committedSv, maxSv, minSv, stepSv, visualMinSv, widthSv],

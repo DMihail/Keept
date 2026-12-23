@@ -46,7 +46,7 @@ export const AppIcon = memo(({ appName, appImage, size = 'md', boxStyle, imageSt
   return (
     <View style={[iconBoxPresets[size], boxStyle]}>
       {imageSource ? (
-        <Image source={imageSource} style={[imageSizeByPreset[size], imageStyle]} resizeMode="cover" />
+        <Image source={imageSource} style={[imageSizeByPreset[size], imageStyle]} resizeMode="cover" fadeDuration={0} />
       ) : (
         <Text style={[textPresets.iconFallbackLg, fallbackStyle]}>{getAppNameInitial(appName)}</Text>
       )}
