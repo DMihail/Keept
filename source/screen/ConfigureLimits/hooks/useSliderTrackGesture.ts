@@ -51,25 +51,14 @@ export const useSliderTrackGesture = ({
     stepMinutes,
     onChange,
   };
+  minSv.value = minMinutes;
+  maxSv.value = maxMinutes;
+  stepSv.value = stepMinutes;
+  visualMinSv.value = progressMinMinutes;
 
   useEffect(() => {
-    minSv.value = minMinutes;
-    maxSv.value = maxMinutes;
-    stepSv.value = stepMinutes;
-    visualMinSv.value = progressMinMinutes;
     committedSv.value = valueMinutes;
-  }, [
-    committedSv,
-    maxMinutes,
-    maxSv,
-    minMinutes,
-    minSv,
-    progressMinMinutes,
-    stepMinutes,
-    stepSv,
-    valueMinutes,
-    visualMinSv,
-  ]);
+  }, [committedSv, valueMinutes]);
 
   const commitMinutes = useCallback((next: number) => {
     const params = paramsRef.current;
