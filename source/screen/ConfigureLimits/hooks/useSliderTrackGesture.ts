@@ -4,7 +4,8 @@ import { type ComponentRef, useCallback, useEffect, useMemo, useRef } from 'reac
 
 import type { LayoutChangeEvent, View } from 'react-native';
 import { Gesture } from 'react-native-gesture-handler';
-import { runOnJS, useSharedValue } from 'react-native-reanimated';
+import { useSharedValue } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 
 import { sliderValueFromPosition } from '../utils/sliderValueFromPosition';
 
@@ -50,14 +51,25 @@ export const useSliderTrackGesture = ({
     stepMinutes,
     onChange,
   };
-  minSv.value = minMinutes;
-  maxSv.value = maxMinutes;
-  stepSv.value = stepMinutes;
-  visualMinSv.value = progressMinMinutes;
 
   useEffect(() => {
+    minSv.value = minMinutes;
+    maxSv.value = maxMinutes;
+    stepSv.value = stepMinutes;
+    visualMinSv.value = progressMinMinutes;
     committedSv.value = valueMinutes;
-  }, [committedSv, valueMinutes]);
+  }, [
+    committedSv,
+    maxMinutes,
+    maxSv,
+    minMinutes,
+    minSv,
+    progressMinMinutes,
+    stepMinutes,
+    stepSv,
+    valueMinutes,
+    visualMinSv,
+  ]);
 
   const commitMinutes = useCallback((next: number) => {
     const params = paramsRef.current;
@@ -96,7 +108,7 @@ export const useSliderTrackGesture = ({
 
           if (next !== committedSv.value) {
             committedSv.value = next;
-            runOnJS(commitMinutes)(next);
+            scheduleOnRN(commitMinutes, next);
           }
         })
         .onUpdate((event) => {
@@ -113,7 +125,7 @@ export const useSliderTrackGesture = ({
 
           if (next !== committedSv.value) {
             committedSv.value = next;
-            runOnJS(commitMinutes)(next);
+            scheduleOnRN(commitMinutes, next);
           }
         }),
     [commitMinutes, committedSv, maxSv, minSv, stepSv, visualMinSv, widthSv],

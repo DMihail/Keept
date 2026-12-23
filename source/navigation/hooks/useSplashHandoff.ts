@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from 'react';
 
-import { runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 
 const SPLASH_FADE_MS = 360;
 
@@ -34,7 +35,7 @@ export const useSplashHandoff = (isNavigationReady: boolean): SplashHandoffResul
     splashOpacity.value = 1;
     splashOpacity.value = withTiming(0, { duration: SPLASH_FADE_MS }, (finished) => {
       if (finished) {
-        runOnJS(setIsFadeComplete)(true);
+        scheduleOnRN(setIsFadeComplete, true);
       }
     });
   }, [isNavigationReady, isReducedMotion, splashOpacity]);

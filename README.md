@@ -74,7 +74,7 @@ These three numbers are not the same today. Store releases should treat them as 
 
 ## Engineering guide
 
-React Native **0.89.0** (New Architecture, Turbo Modules) and React **19.3.1**.
+React Native **0.89.1** (New Architecture, Turbo Modules) and React **19.3.1**.
 
 ### Features and the code that implements them
 
@@ -105,7 +105,7 @@ React Native **0.89.0** (New Architecture, Turbo Modules) and React **19.3.1**.
 
 **Requirements:** Node **^22.22.1 / ^24.3 / ≥26** (RN 0.89 + lint-staged 17), JDK **17** (Android), Xcode **16+** with
 UIScene support (iOS), CocoaPods. Min iOS **16.0** (app + pods; Podfile pins every pod `IPHONEOS_DEPLOYMENT_TARGET` to
-16.0 for Xcode 27). Reanimated **4.8** requires Worklets **0.14.x**.
+16.0 for Xcode 27). Reanimated **4.9** requires Worklets **0.15.x**.
 
 ## Project layout
 

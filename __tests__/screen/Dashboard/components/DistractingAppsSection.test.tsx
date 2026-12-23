@@ -90,6 +90,7 @@ describe('DistractingAppsSection', () => {
     );
 
     expect(tree.root.findByType(Image).props.source).toEqual({ uri: 'file://camera.png' });
+    expect(tree.root.findByType(Image).props.fadeDuration).toBe(0);
   });
 
   it('hides View All when four or fewer apps are tracked', () => {

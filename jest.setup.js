@@ -74,10 +74,15 @@ jest.mock('react-native-reanimated', () => {
       inOut: () => identity,
       cubic: identity,
     },
-    runOnJS: (fn) => fn,
     useReducedMotion: () => false,
   };
 });
+
+jest.mock('react-native-worklets', () => ({
+  scheduleOnRN: (fn, ...args) => {
+    fn(...args);
+  },
+}));
 
 jest.mock('react-native-gesture-handler', () => {
   const { View } = require('react-native');
@@ -141,7 +146,6 @@ jest.mock('@/i18n', () => {
       lng: 'en',
       fallbackLng: 'en',
       interpolation: { escapeValue: false },
-      compatibilityJSON: 'v4',
       react: { useSuspense: false },
     })
     .catch(() => undefined);

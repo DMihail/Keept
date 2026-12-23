@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 
-import { interpolate, runOnJS, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import { interpolate, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 
 import { SELECTED_APPS_ACCORDION_OPEN_SPRING, SELECTED_APPS_ACCORDION_SPRING } from '../constants';
 
@@ -13,7 +14,7 @@ export const useSelectedAppsAccordion = (isExpanded: boolean, expandedHeight: nu
   const progress = useSharedValue(isExpanded ? 1 : 0);
   const expandedHeightValue = useSharedValue(expandedHeight);
   const wasExpandedRef = useRef(isExpanded);
-  // runOnJS is not an Effect — keep a ref for the collapse callback.
+  // scheduleOnRN is not an Effect — keep a ref for the collapse callback.
   const onCollapseEndRef = useRef(onCollapseEnd);
   onCollapseEndRef.current = onCollapseEnd;
 
@@ -36,7 +37,7 @@ export const useSelectedAppsAccordion = (isExpanded: boolean, expandedHeight: nu
         'worklet';
 
         if (finished) {
-          runOnJS(notifyCollapseEnd)();
+          scheduleOnRN(notifyCollapseEnd);
         }
       });
       return;
