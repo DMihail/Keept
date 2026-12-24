@@ -1,6 +1,6 @@
 /** @format */
 
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useLayoutEffect, useRef } from 'react';
 
 import ReactTestRenderer, { act } from 'react-test-renderer';
 
@@ -32,7 +32,13 @@ jest.mock('@/store', () => {
       (selector: (state: { apps: typeof mockSelectedApps }) => unknown) => selector({ apps: mockSelectedApps }),
       { getState: () => ({ apps: mockSelectedApps }) },
     ),
+    useSelectedAppsStore: Object.assign(
+      (selector: (state: { apps: typeof mockSelectedApps }) => unknown) => selector({ apps: mockSelectedApps }),
+      { getState: () => ({ apps: mockSelectedApps }) },
+    ),
     appLimitsStore: (selector: (state: { limitsByAppKey: Record<string, never> }) => unknown) =>
+      selector({ limitsByAppKey: {} }),
+    useAppLimitsStore: (selector: (state: { limitsByAppKey: Record<string, never> }) => unknown) =>
       selector({ limitsByAppKey: {} }),
   };
 });
@@ -40,18 +46,21 @@ jest.mock('@/store', () => {
 jest.mock('@/store/trackedUsageStore', () => {
   const actual = jest.requireActual('@/store/trackedUsageStore');
 
+  const mockedTrackedUsageStore = Object.assign(
+    (selector: (state: { usageByPackage: Record<string, number>; isRefreshingUsage: boolean }) => unknown) =>
+      selector({ usageByPackage: {}, isRefreshingUsage: false }),
+    {
+      getState: () => ({
+        refreshUsage: mockRefreshUsage,
+        seedUsageFromCache: mockSeedUsageFromCache,
+      }),
+    },
+  );
+
   return {
     ...actual,
-    trackedUsageStore: Object.assign(
-      (selector: (state: { usageByPackage: Record<string, number>; isRefreshingUsage: boolean }) => unknown) =>
-        selector({ usageByPackage: {}, isRefreshingUsage: false }),
-      {
-        getState: () => ({
-          refreshUsage: mockRefreshUsage,
-          seedUsageFromCache: mockSeedUsageFromCache,
-        }),
-      },
-    ),
+    trackedUsageStore: mockedTrackedUsageStore,
+    useTrackedUsageStore: mockedTrackedUsageStore,
   };
 });
 
@@ -66,7 +75,9 @@ const UseTrackedAppRowsHarness = ({ onReady }: HarnessProps) => {
   const value = useTrackedAppRows();
   const onReadyRef = useRef(onReady);
 
-  onReadyRef.current = onReady;
+  useLayoutEffect(() => {
+    onReadyRef.current = onReady;
+  }, [onReady]);
 
   useEffect(() => {
     onReadyRef.current(value);

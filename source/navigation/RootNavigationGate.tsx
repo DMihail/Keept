@@ -9,7 +9,7 @@ import Animated from 'react-native-reanimated';
 import { CoreStoresHydrationProvider, useCoreStoresHydrated } from '@/context/CoreStoresHydrationProvider';
 import { SelectedDashboardAppRowsProvider } from '@/context/SelectedDashboardAppRowsProvider';
 import { usePrefetchNativeCatalogs } from '@/hooks/usePrefetchNativeCatalogs';
-import { onboardingStore } from '@/store';
+import { useOnboardingStore } from '@/store';
 import { startNativeMonitoringSnapshotSync } from '@/store/nativeMonitoringSnapshot';
 import { startNativeSettingsSnapshotSync } from '@/store/nativeSettingsSnapshot';
 import { startNativeTrackingSnapshotSync } from '@/store/nativeTrackingSnapshot';
@@ -31,7 +31,7 @@ export const RootNavigationGate = () => (
 
 const RootNavigationGateContent = () => {
   const hasCoreStoresHydrated = useCoreStoresHydrated();
-  const isOnboardingComplete = onboardingStore((state) => state.isConfirm);
+  const isOnboardingComplete = useOnboardingStore((state) => state.isConfirm);
   const navigationRef = useRef<NavigationContainerRef<RootStackParamList>>(null);
   const initialRoute = hasCoreStoresHydrated ? resolveEntryRoute(isOnboardingComplete) : null;
   const isNavigationReady = initialRoute !== null;

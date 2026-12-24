@@ -24,3 +24,6 @@ export const onboardingStore = create<OnboardingStore>()(
     },
   ),
 );
+
+/** Hook alias so React Compiler and rules-of-hooks treat store subscriptions as hooks. */
+export const useOnboardingStore = onboardingStore;

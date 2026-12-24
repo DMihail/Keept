@@ -1,6 +1,6 @@
 /** @format */
 
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useLayoutEffect, useRef } from 'react';
 
 import ReactTestRenderer from 'react-test-renderer';
 
@@ -34,7 +34,9 @@ const UseFamilyActivityPickerHarness = ({ onReady }: HarnessProps) => {
   const value = useFamilyActivityPicker();
   const onReadyRef = useRef(onReady);
 
-  onReadyRef.current = onReady;
+  useLayoutEffect(() => {
+    onReadyRef.current = onReady;
+  }, [onReady]);
 
   useEffect(() => {
     onReadyRef.current(value);

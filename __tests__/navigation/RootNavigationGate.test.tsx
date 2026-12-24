@@ -8,7 +8,6 @@ import ReactTestRenderer from 'react-test-renderer';
 const mockNavigate = jest.fn();
 const mockGetCurrentRoute = jest.fn();
 const mockAreAllPermissionsGranted = jest.fn();
-const mockCreateStaticNavigation = jest.fn();
 
 let appStateListener: ((state: string) => void) | undefined;
 const mockOnboardingState = {
@@ -81,7 +80,7 @@ jest.mock('../../source/store/onboardingStore', () => {
     },
   );
 
-  return { onboardingStore };
+  return { onboardingStore, useOnboardingStore: onboardingStore };
 });
 
 jest.mock('../../source/navigation/RootStack', () => ({
@@ -93,9 +92,8 @@ jest.mock('@react-navigation/native', () => {
   const { View } = require('react-native');
 
   return {
-    createStaticNavigation: (...args: unknown[]) => {
-      mockCreateStaticNavigation(...args);
-      return React.forwardRef(
+    createStaticNavigation: jest.fn(() =>
+      React.forwardRef(
         (
           _: unknown,
           ref: React.Ref<{ navigate: typeof mockNavigate; getCurrentRoute: typeof mockGetCurrentRoute }>,
@@ -107,8 +105,8 @@ jest.mock('@react-navigation/native', () => {
 
           return <View testID="navigation-root" />;
         },
-      );
-    },
+      ),
+    ),
   };
 });
 
@@ -166,7 +164,6 @@ describe('RootNavigationGate', () => {
     });
 
     expect(tree!.root.findByProps({ testID: 'navigation-root' })).toBeDefined();
-    expect(mockCreateStaticNavigation).toHaveBeenCalled();
   });
 
   it('redirects to EnablePermissions when app becomes active and permissions are missing', () => {

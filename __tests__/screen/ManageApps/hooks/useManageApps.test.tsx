@@ -1,6 +1,6 @@
 /** @format */
 
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useLayoutEffect, useRef } from 'react';
 
 import ReactTestRenderer from 'react-test-renderer';
 
@@ -37,6 +37,12 @@ jest.mock('../../../../source/store', () => ({
   selectedAppsStore: Object.assign((selector: (state: typeof mockStoreState) => unknown) => selector(mockStoreState), {
     getState: () => mockStoreState,
   }),
+  useSelectedAppsStore: Object.assign(
+    (selector: (state: typeof mockStoreState) => unknown) => selector(mockStoreState),
+    {
+      getState: () => mockStoreState,
+    },
+  ),
 }));
 
 jest.mock('../../../../source/domain/installedAppsCatalog', () => {
@@ -62,8 +68,10 @@ const UseManageAppsHarness = ({ searchQuery = '', categoryId, onReady }: Harness
   const valueRef = useRef(value);
   const onReadyRef = useRef(onReady);
 
-  valueRef.current = value;
-  onReadyRef.current = onReady;
+  useLayoutEffect(() => {
+    valueRef.current = value;
+    onReadyRef.current = onReady;
+  }, [onReady, value]);
 
   useEffect(() => {
     valueRef.current.refreshInstalledApps().catch(() => undefined);

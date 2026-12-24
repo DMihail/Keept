@@ -47,7 +47,7 @@ export const AnimatedIndicatorDot = ({ scrollX, index, pageWidth, variant }: Ani
     }
 
     return interpolate(
-      scrollX.value,
+      scrollX.get(),
       [(index - 1) * pageWidth, index * pageWidth, (index + 1) * pageWidth],
       [0, 1, 0],
       Extrapolation.CLAMP,
@@ -57,15 +57,15 @@ export const AnimatedIndicatorDot = ({ scrollX, index, pageWidth, variant }: Ani
   const dotStyle = useAnimatedStyle(() => ({
     width: config.activeWidth,
     height: config.height,
-    transform: [{ scaleX: interpolate(dotProgress.value, [0, 1], [minScale, 1]) }],
+    transform: [{ scaleX: interpolate(dotProgress.get(), [0, 1], [minScale, 1]) }],
   }));
 
   const inactiveOpacityStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(dotProgress.value, [0, 0.5, 1], [1, 0, 0]),
+    opacity: interpolate(dotProgress.get(), [0, 0.5, 1], [1, 0, 0]),
   }));
 
   const activeOpacityStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(dotProgress.value, [0, 0.5, 1], [0, 0, 1]),
+    opacity: interpolate(dotProgress.get(), [0, 0.5, 1], [0, 0, 1]),
   }));
 
   return (

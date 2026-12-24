@@ -1,36 +1,41 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 
 import { useShallow } from 'zustand/react/shallow';
 
 import { findSelectedApp } from '@/domain/findSelectedApp';
 import { useScreenRefresh } from '@/hooks/useScreenRefresh';
 import {
-  appLimitsStore,
   DEFAULT_APP_LIMITS,
   LIMIT_SLIDER_BOUNDS,
   normalizeAppLimits,
-  selectedAppsStore,
   trackedUsageStore,
+  useAppLimitsStore,
+  useSelectedAppsStore,
+  useTrackedUsageStore,
 } from '@/store';
 import { MS_PER_MINUTE } from '@/utils/usage/constants';
 
 import type { UseConfigureLimitsResult } from '../types';
 
 export const useConfigureLimits = (appKey: string): UseConfigureLimitsResult => {
-  const app = selectedAppsStore((state) => findSelectedApp(state.apps, appKey));
-  const { storedLimits, setStoredLimits } = appLimitsStore(
+  const app = useSelectedAppsStore((state) => findSelectedApp(state.apps, appKey));
+  const { storedLimits, setStoredLimits } = useAppLimitsStore(
     useShallow((state) => ({
       storedLimits: state.limitsByAppKey[appKey] ?? DEFAULT_APP_LIMITS,
       setStoredLimits: state.setLimits,
     })),
   );
-  const usedMsToday = trackedUsageStore((state) => state.usageByPackage[appKey] ?? 0);
+  const usedMsToday = useTrackedUsageStore((state) => state.usageByPackage[appKey] ?? 0);
 
   const [draft, setDraft] = useState(storedLimits);
+  const [draftAppKey, setDraftAppKey] = useState(appKey);
+  const [syncedLimits, setSyncedLimits] = useState(storedLimits);
 
-  useEffect(() => {
+  if (appKey !== draftAppKey || storedLimits !== syncedLimits) {
+    setDraftAppKey(appKey);
+    setSyncedLimits(storedLimits);
     setDraft(storedLimits);
-  }, [appKey, storedLimits]);
+  }
 
   const refreshUsageSoft = useCallback(() => trackedUsageStore.getState().refreshUsage([appKey], false), [appKey]);
   const refreshUsageHard = useCallback(() => trackedUsageStore.getState().refreshUsage([appKey], true), [appKey]);

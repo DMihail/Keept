@@ -5,7 +5,8 @@ import { useCallback, useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 
 import { getManageAppKey } from '@/domain/appKey';
-import { selectedAppsStore } from '@/store';
+import type { selectedAppsStore } from '@/store';
+import { useSelectedAppsStore } from '@/store';
 
 const buildSelectedKeysKey = (apps: ReturnType<typeof selectedAppsStore.getState>['apps']): string =>
   apps
@@ -15,7 +16,7 @@ const buildSelectedKeysKey = (apps: ReturnType<typeof selectedAppsStore.getState
 
 /** O(1) selection checks for large installed-app lists. */
 export const useManageAppsSelection = () => {
-  const { selectedApps, toggleAppSelection, selectedKeysKey, selectedCount } = selectedAppsStore(
+  const { selectedApps, toggleAppSelection, selectedKeysKey, selectedCount } = useSelectedAppsStore(
     useShallow((state) => ({
       selectedApps: state.apps,
       toggleAppSelection: state.toggleApp,

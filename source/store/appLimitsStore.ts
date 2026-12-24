@@ -36,3 +36,6 @@ export const appLimitsStore = create<AppLimitsStore>()(
     },
   ),
 );
+
+/** Hook alias so React Compiler and rules-of-hooks treat store subscriptions as hooks. */
+export const useAppLimitsStore = appLimitsStore;

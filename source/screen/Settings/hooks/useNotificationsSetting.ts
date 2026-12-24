@@ -6,13 +6,13 @@ import { useShallow } from 'zustand/react/shallow';
 
 import { useNativePermissionsChangedRefresh } from '@/hooks/useNativePermissionsChangedRefresh';
 import { openNotificationsSettings } from '@/specs';
-import { settingsStore } from '@/store';
+import { useSettingsStore } from '@/store';
 import { requestPostNotificationsPermission } from '@/utils/permissions/requestNotificationPermission';
 
 import { isSystemNotificationGrantRequired, readSystemNotificationsGranted } from '../notificationGrant';
 
 export const useNotificationsSetting = () => {
-  const { notificationsEnabled, setNotificationsEnabled } = settingsStore(
+  const { notificationsEnabled, setNotificationsEnabled } = useSettingsStore(
     useShallow((state) => ({
       notificationsEnabled: state.notificationsEnabled,
       setNotificationsEnabled: state.setNotificationsEnabled,

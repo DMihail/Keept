@@ -245,3 +245,6 @@ export const trackedUsageStore = create<TrackedUsageStore>((set) => ({
     }
   },
 }));
+
+/** Hook alias so React Compiler and rules-of-hooks treat store subscriptions as hooks. */
+export const useTrackedUsageStore = trackedUsageStore;

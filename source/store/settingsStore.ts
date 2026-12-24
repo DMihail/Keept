@@ -30,3 +30,6 @@ export const settingsStore = create<SettingsStore>()(
     },
   ),
 );
+
+/** Hook alias so React Compiler and rules-of-hooks treat store subscriptions as hooks. */
+export const useSettingsStore = settingsStore;

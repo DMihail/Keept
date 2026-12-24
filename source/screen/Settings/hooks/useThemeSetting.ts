@@ -5,7 +5,7 @@ import { useCallback, useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 
 import { useSystemColorScheme } from '@/hooks/useSystemColorScheme';
-import { settingsStore } from '@/store';
+import { useSettingsStore } from '@/store';
 
 const THEME_DESCRIPTION_KEY = {
   system: 'settings.darkMode.descriptionSystem',
@@ -29,7 +29,7 @@ const resolveIsDark = (
 };
 
 export const useThemeSetting = () => {
-  const { preference, setThemePreference } = settingsStore(
+  const { preference, setThemePreference } = useSettingsStore(
     useShallow((state) => ({
       preference: state.themePreference,
       setThemePreference: state.setThemePreference,

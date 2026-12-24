@@ -70,6 +70,12 @@ jest.mock('../../../source/store', () => ({
   selectedAppsStore: Object.assign((selector: (state: typeof mockStoreState) => unknown) => selector(mockStoreState), {
     getState: () => mockStoreState,
   }),
+  useSelectedAppsStore: Object.assign(
+    (selector: (state: typeof mockStoreState) => unknown) => selector(mockStoreState),
+    {
+      getState: () => mockStoreState,
+    },
+  ),
   trackedUsageStore: {
     getState: () => ({
       refreshUsage: jest.fn().mockResolvedValue(undefined),

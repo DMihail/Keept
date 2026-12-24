@@ -17,12 +17,7 @@ import { onboardingStore } from '@/store/onboardingStore';
 
 import { createWalkthroughSteps, type WalkthroughStepData } from '../data/walkthroughSteps';
 import type { ScrollIndicatorProps } from '../types';
-import {
-  clampStepIndex,
-  createGetItemLayout,
-  createScrollToIndexFailedHandler,
-  getStepFromOffset,
-} from '../utils/scroll';
+import { clampStepIndex, createGetItemLayout, getStepFromOffset } from '../utils/scroll';
 
 export const useOnboardingPager = () => {
   const { t } = useTranslation();
@@ -53,7 +48,7 @@ export const useOnboardingPager = () => {
 
   const handleScroll = useAnimatedScrollHandler({
     onScroll: (event) => {
-      scrollX.value = event.contentOffset.x;
+      scrollX.set(event.contentOffset.x);
     },
   });
 
@@ -97,7 +92,15 @@ export const useOnboardingPager = () => {
 
   const getItemLayout = useMemo(() => createGetItemLayout(pageWidth), [pageWidth]);
 
-  const handleScrollToIndexFailed = useMemo(() => createScrollToIndexFailedHandler(listRef, pageWidth), [pageWidth]);
+  const handleScrollToIndexFailed = useCallback(
+    ({ index }: { index: number }) => {
+      listRef.current?.scrollToOffset({
+        offset: index * pageWidth,
+        animated: true,
+      });
+    },
+    [pageWidth],
+  );
 
   return {
     listRef,

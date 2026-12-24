@@ -1,6 +1,6 @@
 /** @format */
 
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 
 import { useIsFocused } from '@react-navigation/native';
 
@@ -8,7 +8,7 @@ import { useCoreStoresHydrated } from '@/context/CoreStoresHydrationProvider';
 import { useSelectedDashboardAppRows } from '@/context/SelectedDashboardAppRowsProvider';
 import { getManageAppKey } from '@/domain/appKey';
 import { useScreenRefresh } from '@/hooks/useScreenRefresh';
-import { trackedUsageStore } from '@/store';
+import { trackedUsageStore, useTrackedUsageStore } from '@/store';
 
 export type UseTrackedAppRowsOptions = {
   /** When false, skips mount cache seed for stacked screens that share a primary instance. */
@@ -27,11 +27,14 @@ export const useTrackedAppRows = (
   const hasCoreStoresHydrated = useCoreStoresHydrated();
   const appRows = useSelectedDashboardAppRows();
   const selectedAppKeys = useMemo(() => appRows.map((row) => getManageAppKey(row)), [appRows]);
-  const isRefreshingUsage = trackedUsageStore((state) => state.isRefreshingUsage);
+  const isRefreshingUsage = useTrackedUsageStore((state) => state.isRefreshingUsage);
 
   // Public refresh API may run from UI handlers — keep a ref, not useEffectEvent.
   const selectedAppKeysRef = useRef(selectedAppKeys);
-  selectedAppKeysRef.current = selectedAppKeys;
+
+  useLayoutEffect(() => {
+    selectedAppKeysRef.current = selectedAppKeys;
+  }, [selectedAppKeys]);
 
   const refreshUsage = useCallback(
     (force = false) => {

@@ -1,6 +1,6 @@
 /** @format */
 
-import { useCallback, useRef } from 'react';
+import { useCallback, useLayoutEffect, useRef } from 'react';
 
 import { useFocusEffect, useIsFocused } from '@react-navigation/native';
 
@@ -15,7 +15,10 @@ export const useLocalDayChangeRefresh = (refresh: () => void | Promise<void>): v
   const dayKeyRef = useRef(getLocalDayKey());
   // Coalesced / focus callbacks are not React Effects — keep a ref, not useEffectEvent.
   const refreshRef = useRef(refresh);
-  refreshRef.current = refresh;
+
+  useLayoutEffect(() => {
+    refreshRef.current = refresh;
+  }, [refresh]);
 
   const refreshIfDayChanged = useCallback(() => {
     const currentDayKey = getLocalDayKey();

@@ -1,6 +1,6 @@
 /** @format */
 
-import { useCallback, useRef } from 'react';
+import { useCallback, useLayoutEffect, useRef } from 'react';
 
 import { reportError } from '@/crashlytics/reportError';
 
@@ -8,30 +8,31 @@ import { reportError } from '@/crashlytics/reportError';
 export const useCoalescedAsyncRunner = (runTask: () => void | Promise<void>): (() => void) => {
   // Invoked from a stable public runner (focus / active / UI) — ref, not useEffectEvent.
   const taskRef = useRef(runTask);
-  taskRef.current = runTask;
-
   const inFlightRef = useRef<Promise<void> | null>(null);
   const hasPendingRef = useRef(false);
   const runRef = useRef<() => void>(() => {});
 
-  runRef.current = () => {
-    if (inFlightRef.current) {
-      hasPendingRef.current = true;
-      return;
-    }
+  useLayoutEffect(() => {
+    taskRef.current = runTask;
+    runRef.current = () => {
+      if (inFlightRef.current) {
+        hasPendingRef.current = true;
+        return;
+      }
 
-    inFlightRef.current = Promise.resolve()
-      .then(() => taskRef.current())
-      .catch(reportError)
-      .finally(() => {
-        inFlightRef.current = null;
+      inFlightRef.current = Promise.resolve()
+        .then(() => taskRef.current())
+        .catch(reportError)
+        .finally(() => {
+          inFlightRef.current = null;
 
-        if (hasPendingRef.current) {
-          hasPendingRef.current = false;
-          runRef.current();
-        }
-      });
-  };
+          if (hasPendingRef.current) {
+            hasPendingRef.current = false;
+            runRef.current();
+          }
+        });
+    };
+  }, [runTask]);
 
   return useCallback(() => {
     runRef.current();
