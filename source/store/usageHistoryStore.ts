@@ -84,6 +84,9 @@ export const usageHistoryStore = create<UsageHistoryStore>()(
   ),
 );
 
+/** Hook alias so React Compiler and rules-of-hooks treat store subscriptions as hooks. */
+export const useUsageHistoryStore = usageHistoryStore;
+
 export const resetUsageHistoryForTests = (): void => {
   usageHistoryStore.setState({ byDay: {} });
 };

@@ -6,7 +6,7 @@ import { usePersistHydrated } from '@/hooks/usePersistHydrated';
 import { useSystemColorScheme } from '@/hooks/useSystemColorScheme';
 import { ThemeColorsContext, ThemeShellContext } from '@/hooks/useTheme';
 import { syncNativeUiThemePreference } from '@/specs/keeptUiThemeClient';
-import { settingsStore } from '@/store';
+import { settingsStore, useSettingsStore } from '@/store';
 
 import { useThemeTransition } from './useThemeTransition';
 
@@ -16,7 +16,7 @@ type ThemeProviderProps = {
 
 export const ThemeProvider = ({ children }: ThemeProviderProps) => {
   const hasSettingsHydrated = usePersistHydrated(settingsStore);
-  const preference = settingsStore((state) => state.themePreference);
+  const preference = useSettingsStore((state) => state.themePreference);
   const effectivePreference = hasSettingsHydrated ? preference : 'system';
   const systemScheme = useSystemColorScheme();
   const { colors, shell, isTransitioning } = useThemeTransition(effectivePreference, systemScheme);

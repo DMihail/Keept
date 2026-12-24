@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 
 import type { ManageApp } from '@/domain/types';
 
@@ -8,21 +8,17 @@ import type { ManageApp } from '@/domain/types';
  */
 export const useSelectedAppsCollapse = (apps: ManageApp[]) => {
   const isExpanded = apps.length > 0;
-  const [retainedApps, setRetainedApps] = useState<ManageApp[]>([]);
+  const [retainedApps, setRetainedApps] = useState(apps);
   const visibleApps = isExpanded ? apps : retainedApps;
   const showContent = visibleApps.length > 0;
+
+  if (isExpanded && retainedApps !== apps) {
+    setRetainedApps(apps);
+  }
 
   const handleCollapseEnd = useCallback(() => {
     setRetainedApps([]);
   }, []);
-
-  useLayoutEffect(() => {
-    if (!isExpanded) {
-      return;
-    }
-
-    setRetainedApps(apps);
-  }, [apps, isExpanded]);
 
   return { visibleApps, showContent, isExpanded, handleCollapseEnd };
 };

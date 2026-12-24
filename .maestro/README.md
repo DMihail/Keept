@@ -62,5 +62,5 @@ maestro test .maestro/android-smoke.yaml
 Interactive authoring:
 
 ```bash
-npm run test:e2e:studio
+maestro studio
 ```

@@ -1,6 +1,6 @@
 /** @format */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import type { ColorSchemeName } from 'react-native';
 import { Easing, useAnimatedReaction, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -46,7 +46,9 @@ export const useThemeTransition = (
   const reduceMotion = useReducedMotion();
   const hasMountedRef = useRef(false);
 
-  targetThemeRef.current = targetTheme;
+  useLayoutEffect(() => {
+    targetThemeRef.current = targetTheme;
+  }, [targetTheme]);
 
   const finishTransition = useCallback(() => {
     const nextTheme = targetThemeRef.current;
@@ -76,7 +78,7 @@ export const useThemeTransition = (
   }, []);
 
   useAnimatedReaction(
-    () => progress.value,
+    () => progress.get(),
     (value, previous) => {
       if (previous === null || value === previous) {
         return;
@@ -118,7 +120,7 @@ export const useThemeTransition = (
       setDisplayColors(targetTheme.colors);
       setDisplayShell(toShell(targetTheme));
       setIsTransitioning(false);
-      progress.value = 1;
+      progress.set(1);
       return;
     }
 
@@ -139,16 +141,18 @@ export const useThemeTransition = (
     }));
 
     if (reduceMotion) {
-      progress.value = 1;
+      progress.set(1);
       finishTransition();
       return;
     }
 
-    progress.value = 0;
-    progress.value = withTiming(1, {
-      duration: THEME_TRANSITION_MS,
-      easing: Easing.inOut(Easing.cubic),
-    });
+    progress.set(0);
+    progress.set(
+      withTiming(1, {
+        duration: THEME_TRANSITION_MS,
+        easing: Easing.inOut(Easing.cubic),
+      }),
+    );
     // eslint-disable-next-line react-hooks/exhaustive-deps -- Reanimated shared value ref is stable.
   }, [targetTheme, reduceMotion, finishTransition]);
 

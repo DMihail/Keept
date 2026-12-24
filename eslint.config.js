@@ -2,6 +2,7 @@
 
 const reactNativeConfig = require('@react-native/eslint-config/flat');
 const eslintPluginPrettierRecommended = require('eslint-plugin-prettier/recommended');
+const reactHooksPlugin = require('eslint-plugin-react-hooks');
 const simpleImportSort = require('eslint-plugin-simple-import-sort');
 
 const importGroups = [
@@ -41,6 +42,7 @@ module.exports = [
       'simple-import-sort/exports': 'error',
       'import/order': 'off',
       'sort-imports': 'off',
+      ...reactHooksPlugin.configs['recommended-latest'].rules,
       'react-hooks/rules-of-hooks': 'error',
       'react-hooks/exhaustive-deps': 'warn',
       'react/react-in-jsx-scope': 'off',

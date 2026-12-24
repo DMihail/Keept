@@ -17,9 +17,33 @@ jest.mock('react-native-reanimated', () => {
       createAnimatedComponent: (component) => component,
       call: noop,
     },
-    useSharedValue: (initial) => ({ value: initial }),
+    useSharedValue: (initial) => {
+      const shared = {
+        value: initial,
+        get() {
+          return shared.value;
+        },
+        set(next) {
+          shared.value = typeof next === 'function' ? next(shared.value) : next;
+        },
+      };
+
+      return shared;
+    },
     useAnimatedStyle: (factory) => factory(),
-    useDerivedValue: (factory) => ({ value: factory() }),
+    useDerivedValue: (factory) => {
+      const shared = {
+        value: factory(),
+        get() {
+          return shared.value;
+        },
+        set(next) {
+          shared.value = typeof next === 'function' ? next(shared.value) : next;
+        },
+      };
+
+      return shared;
+    },
     useAnimatedReaction: (prepare, react) => {
       react(prepare(), null);
     },
@@ -36,7 +60,19 @@ jest.mock('react-native-reanimated', () => {
     withRepeat: (animation) => animation,
     withSequence: (...animations) => animations[animations.length - 1],
     cancelAnimation: noop,
-    makeMutable: (initial) => ({ value: initial }),
+    makeMutable: (initial) => {
+      const shared = {
+        value: initial,
+        get() {
+          return shared.value;
+        },
+        set(next) {
+          shared.value = typeof next === 'function' ? next(shared.value) : next;
+        },
+      };
+
+      return shared;
+    },
     interpolate: (value, input, output) => {
       if (input.length < 2 || output.length < 2) {
         return output[0] ?? 0;
@@ -75,6 +111,10 @@ jest.mock('react-native-reanimated', () => {
       cubic: identity,
     },
     useReducedMotion: () => false,
+    css: {
+      create: (sheet) => sheet,
+      keyframes: (definitions) => definitions,
+    },
   };
 });
 
@@ -90,15 +130,7 @@ jest.mock('react-native-gesture-handler', () => {
   return {
     GestureHandlerRootView: View,
     GestureDetector: ({ children }) => children,
-    Gesture: {
-      Pan: () => ({
-        minDistance: () => ({
-          onBegin: () => ({
-            onUpdate: () => ({}),
-          }),
-        }),
-      }),
-    },
+    usePanGesture: () => ({}),
   };
 });
 

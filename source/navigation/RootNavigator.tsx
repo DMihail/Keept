@@ -1,6 +1,6 @@
 /** @format */
 
-import React, { type RefObject, useMemo } from 'react';
+import React, { type RefObject } from 'react';
 
 import type { LinkingOptions, NavigationContainerRef } from '@react-navigation/native';
 import { createStaticNavigation } from '@react-navigation/native';
@@ -14,18 +14,21 @@ type RootStaticNavigation = React.ComponentType<{
   linking?: LinkingOptions<RootStackParamList>;
 }>;
 
-const navigationByKey = new Map<string, RootStaticNavigation>();
+const ROOT_ROUTES = [
+  'Onboarding',
+  'EnablePermissions',
+  'Dashboard',
+  'TrackedApps',
+  'Statistics',
+  'ManageApps',
+  'ConfigureLimits',
+  'Settings',
+  'LegalDocument',
+] as const satisfies readonly (keyof RootStackParamList)[];
 
-const getStaticNavigation = (initialRoute: keyof RootStackParamList) => {
-  let navigation = navigationByKey.get(initialRoute);
-
-  if (!navigation) {
-    navigation = createStaticNavigation(createRootStack(initialRoute)) as RootStaticNavigation;
-    navigationByKey.set(initialRoute, navigation);
-  }
-
-  return navigation;
-};
+const navigationByRoute = Object.fromEntries(
+  ROOT_ROUTES.map((route) => [route, createStaticNavigation(createRootStack(route)) as RootStaticNavigation]),
+) as Record<keyof RootStackParamList, RootStaticNavigation>;
 
 type RootNavigatorProps = {
   initialRoute: keyof RootStackParamList;
@@ -33,7 +36,7 @@ type RootNavigatorProps = {
 };
 
 export const RootNavigator = ({ initialRoute, navigationRef }: RootNavigatorProps) => {
-  const Navigation = useMemo(() => getStaticNavigation(initialRoute), [initialRoute]);
+  const Navigation = navigationByRoute[initialRoute];
 
   return <Navigation ref={navigationRef} linking={rootLinking} />;
 };

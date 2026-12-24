@@ -7,7 +7,7 @@ import { useShallow } from 'zustand/react/shallow';
 
 import { useTranslation } from '@/i18n';
 import type { LanguagePreference } from '@/i18n/types';
-import { settingsStore } from '@/store';
+import { useSettingsStore } from '@/store';
 
 const languageOptionKey: Record<LanguagePreference, string> = {
   system: 'settings.language.optionSystem',
@@ -25,7 +25,7 @@ const languageOrder: LanguagePreference[] = ['system', 'en', 'ru'];
 
 export const useLanguageSetting = () => {
   const { t } = useTranslation();
-  const { languagePreference, setLanguagePreference } = settingsStore(
+  const { languagePreference, setLanguagePreference } = useSettingsStore(
     useShallow((state) => ({
       languagePreference: state.languagePreference,
       setLanguagePreference: state.setLanguagePreference,

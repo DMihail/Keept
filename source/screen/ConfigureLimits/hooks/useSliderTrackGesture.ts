@@ -1,9 +1,9 @@
 /** @format */
 
-import { type ComponentRef, useCallback, useEffect, useMemo, useRef } from 'react';
+import { type ComponentRef, useCallback, useLayoutEffect, useRef } from 'react';
 
 import type { LayoutChangeEvent, View } from 'react-native';
-import { Gesture } from 'react-native-gesture-handler';
+import { usePanGesture } from 'react-native-gesture-handler';
 import { useSharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
@@ -43,22 +43,33 @@ export const useSliderTrackGesture = ({
     onChange,
   });
 
-  paramsRef.current = {
-    valueMinutes,
-    minMinutes,
-    progressMinMinutes,
+  useLayoutEffect(() => {
+    paramsRef.current = {
+      valueMinutes,
+      minMinutes,
+      progressMinMinutes,
+      maxMinutes,
+      stepMinutes,
+      onChange,
+    };
+    minSv.set(minMinutes);
+    maxSv.set(maxMinutes);
+    stepSv.set(stepMinutes);
+    visualMinSv.set(progressMinMinutes);
+    committedSv.set(valueMinutes);
+  }, [
+    committedSv,
     maxMinutes,
-    stepMinutes,
+    maxSv,
+    minMinutes,
+    minSv,
     onChange,
-  };
-  minSv.value = minMinutes;
-  maxSv.value = maxMinutes;
-  stepSv.value = stepMinutes;
-  visualMinSv.value = progressMinMinutes;
-
-  useEffect(() => {
-    committedSv.value = valueMinutes;
-  }, [committedSv, valueMinutes]);
+    progressMinMinutes,
+    stepMinutes,
+    stepSv,
+    valueMinutes,
+    visualMinSv,
+  ]);
 
   const commitMinutes = useCallback((next: number) => {
     const params = paramsRef.current;
@@ -73,52 +84,49 @@ export const useSliderTrackGesture = ({
       const width = event.nativeEvent.layout.width;
 
       if (width > 0) {
-        widthSv.value = width;
+        widthSv.set(width);
       }
     },
     [widthSv],
   );
 
-  const panGesture = useMemo(
-    () =>
-      Gesture.Pan()
-        .minDistance(0)
-        .onBegin((event) => {
-          'worklet';
+  const panGesture = usePanGesture({
+    minDistance: 0,
+    onBegin: (event) => {
+      'worklet';
 
-          const next = sliderValueFromPosition(
-            event.x,
-            widthSv.value,
-            minSv.value,
-            maxSv.value,
-            stepSv.value,
-            visualMinSv.value,
-          );
+      const next = sliderValueFromPosition(
+        event.x,
+        widthSv.get(),
+        minSv.get(),
+        maxSv.get(),
+        stepSv.get(),
+        visualMinSv.get(),
+      );
 
-          if (next !== committedSv.value) {
-            committedSv.value = next;
-            scheduleOnRN(commitMinutes, next);
-          }
-        })
-        .onUpdate((event) => {
-          'worklet';
+      if (next !== committedSv.get()) {
+        committedSv.set(next);
+        scheduleOnRN(commitMinutes, next);
+      }
+    },
+    onUpdate: (event) => {
+      'worklet';
 
-          const next = sliderValueFromPosition(
-            event.x,
-            widthSv.value,
-            minSv.value,
-            maxSv.value,
-            stepSv.value,
-            visualMinSv.value,
-          );
+      const next = sliderValueFromPosition(
+        event.x,
+        widthSv.get(),
+        minSv.get(),
+        maxSv.get(),
+        stepSv.get(),
+        visualMinSv.get(),
+      );
 
-          if (next !== committedSv.value) {
-            committedSv.value = next;
-            scheduleOnRN(commitMinutes, next);
-          }
-        }),
-    [commitMinutes, committedSv, maxSv, minSv, stepSv, visualMinSv, widthSv],
-  );
+      if (next !== committedSv.get()) {
+        committedSv.set(next);
+        scheduleOnRN(commitMinutes, next);
+      }
+    },
+  });
 
   return {
     trackRef,

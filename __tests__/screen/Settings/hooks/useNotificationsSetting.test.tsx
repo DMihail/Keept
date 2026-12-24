@@ -1,6 +1,6 @@
 /** @format */
 
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useLayoutEffect, useRef } from 'react';
 
 import ReactTestRenderer, { act } from 'react-test-renderer';
 
@@ -38,6 +38,7 @@ jest.mock('@/utils/permissions/requestNotificationPermission', () => ({
 
 jest.mock('@/store', () => ({
   settingsStore: (selector: (state: typeof mockStoreState) => unknown) => selector(mockStoreState),
+  useSettingsStore: (selector: (state: typeof mockStoreState) => unknown) => selector(mockStoreState),
 }));
 
 jest.mock('@/hooks/useNativePermissionsChangedRefresh', () => ({
@@ -62,7 +63,9 @@ const UseNotificationsSettingHarness = ({ onReady }: HarnessProps) => {
   const value = useNotificationsSetting();
   const onReadyRef = useRef(onReady);
 
-  onReadyRef.current = onReady;
+  useLayoutEffect(() => {
+    onReadyRef.current = onReady;
+  }, [onReady]);
 
   useEffect(() => {
     onReadyRef.current(value);

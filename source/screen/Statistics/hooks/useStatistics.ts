@@ -8,7 +8,7 @@ import { usePersistHydrated } from '@/hooks/usePersistHydrated';
 import { useTrackedAppRows } from '@/hooks/useTrackedAppRows';
 import { useTrackedAppsRefresh } from '@/hooks/useTrackedAppsRefresh';
 import { useTranslation } from '@/i18n';
-import { usageHistoryStore } from '@/store';
+import { usageHistoryStore, useUsageHistoryStore } from '@/store';
 import {
   buildFocusTrend,
   buildMonthUsageChart,
@@ -29,7 +29,7 @@ export const useStatistics = () => {
   const [, startPeriodTransition] = useTransition();
   const { appRows, refreshUsage, showUsageRefreshIndicator } = useTrackedAppRows({ lifecycle: false });
   const hasHistoryHydrated = usePersistHydrated(usageHistoryStore);
-  const history = usageHistoryStore(
+  const history = useUsageHistoryStore(
     useShallow((state) => (hasHistoryHydrated ? pickStatisticsHistory(state.byDay, period) : {})),
   );
   const { refreshControl, refreshing: isPullRefreshing } = useTrackedAppsRefresh(refreshUsage);

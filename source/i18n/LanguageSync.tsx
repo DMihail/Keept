@@ -4,7 +4,7 @@ import { type ReactNode, useEffect } from 'react';
 
 import { usePersistHydrated } from '@/hooks/usePersistHydrated';
 import { subscribeAppForeground } from '@/runtime/appForegroundBus';
-import { settingsStore } from '@/store';
+import { settingsStore, useSettingsStore } from '@/store';
 
 import i18n from './i18n';
 import { resolveLanguage } from './resolveLanguage';
@@ -16,7 +16,7 @@ type LanguageSyncProps = {
 /** Keeps i18next in sync with settings and system locale changes. */
 export const LanguageSync = ({ children }: LanguageSyncProps) => {
   const hasSettingsHydrated = usePersistHydrated(settingsStore);
-  const languagePreference = settingsStore((state) => state.languagePreference);
+  const languagePreference = useSettingsStore((state) => state.languagePreference);
   const effectivePreference = hasSettingsHydrated ? languagePreference : 'system';
 
   useEffect(() => {

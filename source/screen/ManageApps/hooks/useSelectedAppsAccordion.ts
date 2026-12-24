@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 
 import { interpolate, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -16,7 +16,10 @@ export const useSelectedAppsAccordion = (isExpanded: boolean, expandedHeight: nu
   const wasExpandedRef = useRef(isExpanded);
   // scheduleOnRN is not an Effect — keep a ref for the collapse callback.
   const onCollapseEndRef = useRef(onCollapseEnd);
-  onCollapseEndRef.current = onCollapseEnd;
+
+  useLayoutEffect(() => {
+    onCollapseEndRef.current = onCollapseEnd;
+  }, [onCollapseEnd]);
 
   const notifyCollapseEnd = useCallback(() => {
     onCollapseEndRef.current?.();
@@ -27,34 +30,36 @@ export const useSelectedAppsAccordion = (isExpanded: boolean, expandedHeight: nu
     wasExpandedRef.current = isExpanded;
 
     if (isExpanded && !wasExpanded) {
-      expandedHeightValue.value = expandedHeight;
-      progress.value = withSpring(1, SELECTED_APPS_ACCORDION_OPEN_SPRING);
+      expandedHeightValue.set(expandedHeight);
+      progress.set(withSpring(1, SELECTED_APPS_ACCORDION_OPEN_SPRING));
       return;
     }
 
     if (!isExpanded && wasExpanded) {
-      progress.value = withSpring(0, SELECTED_APPS_ACCORDION_SPRING, (finished) => {
-        'worklet';
+      progress.set(
+        withSpring(0, SELECTED_APPS_ACCORDION_SPRING, (finished) => {
+          'worklet';
 
-        if (finished) {
-          scheduleOnRN(notifyCollapseEnd);
-        }
-      });
+          if (finished) {
+            scheduleOnRN(notifyCollapseEnd);
+          }
+        }),
+      );
       return;
     }
 
     if (!isExpanded) {
-      expandedHeightValue.value = expandedHeight;
+      expandedHeightValue.set(expandedHeight);
       return;
     }
 
-    if (expandedHeight !== expandedHeightValue.value) {
-      expandedHeightValue.value = withSpring(expandedHeight, SELECTED_APPS_ACCORDION_SPRING);
+    if (expandedHeight !== expandedHeightValue.get()) {
+      expandedHeightValue.set(withSpring(expandedHeight, SELECTED_APPS_ACCORDION_SPRING));
     }
   }, [expandedHeight, expandedHeightValue, isExpanded, notifyCollapseEnd, progress]);
 
   return useAnimatedStyle(() => ({
-    height: interpolate(progress.value, [0, 1], [0, expandedHeightValue.value]),
+    height: interpolate(progress.get(), [0, 1], [0, expandedHeightValue.get()]),
     overflow: 'hidden',
   }));
 };

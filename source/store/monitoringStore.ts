@@ -81,6 +81,9 @@ export const monitoringStore = create<MonitoringStore>()(
   ),
 );
 
+/** Hook alias so React Compiler and rules-of-hooks treat store subscriptions as hooks. */
+export const useMonitoringStore = monitoringStore;
+
 const scheduleMonitoringStartHealthCheck = (): void => {
   disposeActiveHealthCheck();
 

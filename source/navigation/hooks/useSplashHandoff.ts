@@ -17,31 +17,35 @@ export const useSplashHandoff = (isNavigationReady: boolean): SplashHandoffResul
   const isReducedMotion = useReducedMotion();
   const [isFadeComplete, setIsFadeComplete] = useState(false);
   const splashOpacity = useSharedValue(1);
-  const isSplashVisible = !isNavigationReady || !isFadeComplete;
+  const isSplashVisible = !isNavigationReady || (!isReducedMotion && !isFadeComplete);
+
+  if (!isNavigationReady && isFadeComplete) {
+    setIsFadeComplete(false);
+  }
 
   useEffect(() => {
     if (!isNavigationReady) {
-      setIsFadeComplete(false);
-      splashOpacity.value = 1;
+      splashOpacity.set(1);
       return;
     }
 
     if (isReducedMotion) {
-      splashOpacity.value = 0;
-      setIsFadeComplete(true);
+      splashOpacity.set(0);
       return;
     }
 
-    splashOpacity.value = 1;
-    splashOpacity.value = withTiming(0, { duration: SPLASH_FADE_MS }, (finished) => {
-      if (finished) {
-        scheduleOnRN(setIsFadeComplete, true);
-      }
-    });
+    splashOpacity.set(1);
+    splashOpacity.set(
+      withTiming(0, { duration: SPLASH_FADE_MS }, (finished) => {
+        if (finished) {
+          scheduleOnRN(setIsFadeComplete, true);
+        }
+      }),
+    );
   }, [isNavigationReady, isReducedMotion, splashOpacity]);
 
   const splashOverlayStyle = useAnimatedStyle(() => ({
-    opacity: isNavigationReady ? splashOpacity.value : 1,
+    opacity: isNavigationReady ? splashOpacity.get() : 1,
   }));
 
   return {

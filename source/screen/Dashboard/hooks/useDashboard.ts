@@ -9,7 +9,7 @@ import { useTrackedAppRows } from '@/hooks/useTrackedAppRows';
 import { useTrackedAppsRefresh } from '@/hooks/useTrackedAppsRefresh';
 import { useTranslation } from '@/i18n';
 import { useNavigateToConfigureLimits } from '@/navigation/hooks/useNavigateToConfigureLimits';
-import { monitoringStore } from '@/store';
+import { monitoringStore, useMonitoringStore } from '@/store';
 import { buildDashboardSummary } from '@/utils/usage/dashboardStats';
 
 /** Dashboard screen state: tracked rows, summary stats, monitoring toggle, pull-to-refresh. */
@@ -17,7 +17,7 @@ export const useDashboard = () => {
   const { t } = useTranslation();
   const { appRows, showUsageRefreshIndicator, refreshUsage } = useTrackedAppRows();
   const hasMonitoringHydrated = usePersistHydrated(monitoringStore);
-  const isMonitoringPersisted = monitoringStore((state) => state.isMonitoring);
+  const isMonitoringPersisted = useMonitoringStore((state) => state.isMonitoring);
   const isMonitoring = hasMonitoringHydrated ? isMonitoringPersisted : false;
   const openConfigureLimits = useNavigateToConfigureLimits();
   const { refreshControl, refreshing: isPullRefreshing } = useTrackedAppsRefresh(refreshUsage);

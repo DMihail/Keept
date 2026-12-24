@@ -43,3 +43,6 @@ export const selectedAppsStore = create<SelectedAppsStore>()(
     },
   ),
 );
+
+/** Hook alias so React Compiler and rules-of-hooks treat store subscriptions as hooks. */
+export const useSelectedAppsStore = selectedAppsStore;
